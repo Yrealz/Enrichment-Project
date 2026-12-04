@@ -1,0 +1,157 @@
+from django.db import models
+from django.conf import settings
+
+# Create your models here.
+class GuidePage(models.Model):
+    page_id = models.BigAutoField(primary_key=True)
+    title = models.CharField(max_length=200)
+    subtitle = models.TextField(blank=True)
+    is_published = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'guide_pages'
+        ordering = ['page_id']
+
+    def __str__(self):
+        return self.title
+
+
+class GuideTopic(models.Model):
+    topic_id = models.BigAutoField(primary_key=True)
+
+    page = models.ForeignKey(
+        GuidePage,
+        on_delete=models.CASCADE,
+        related_name='topics'
+    )
+
+    slug = models.SlugField(max_length=100)
+    number = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)
+    subtitle = models.TextField(blank=True)
+    badge = models.CharField(max_length=50, blank=True)
+
+    position = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_guide_topics'
+    )
+
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='updated_guide_topics'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'guide_topics'
+        ordering = ['position']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['page', 'slug'],
+                name='unique_topic_slug_per_page'
+            )
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class GuideBlock(models.Model):
+    BLOCK_TYPES = [
+        ('intro', 'Pengantar'),
+        ('purposes', 'Tujuan'),
+        ('steps', 'Langkah-langkah'),
+        ('cards', 'Kartu materi'),
+        ('diagram', 'Diagram'),
+        ('terms', 'Istilah'),
+        ('table', 'Tabel'),
+        ('principles', 'Prinsip'),
+        ('appearance', 'Tampilan'),
+        ('custom', 'Konten khusus'),
+    ]
+
+    block_id = models.BigAutoField(primary_key=True)
+
+    topic = models.ForeignKey(
+        GuideTopic,
+        on_delete=models.CASCADE,
+        related_name='blocks'
+    )
+
+    block_type = models.CharField(
+        max_length=30,
+        choices=BLOCK_TYPES
+    )
+
+    title = models.CharField(max_length=255, blank=True)
+
+    # Menyimpan struktur konten sesuai kebutuhan frontend
+    content = models.JSONField(default=dict)
+
+    position = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_guide_blocks'
+    )
+
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='updated_guide_blocks'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'guide_blocks'
+        ordering = ['position']
+
+    def __str__(self):
+        return f'{self.topic.title} - {self.title or self.block_type}'
+
+
+class GuideSource(models.Model):
+    source_id = models.BigAutoField(primary_key=True)
+
+    topic = models.ForeignKey(
+        GuideTopic,
+        on_delete=models.CASCADE,
+        related_name='sources'
+    )
+
+    text = models.TextField()
+    url = models.URLField(max_length=1000, blank=True)
+
+    position = models.PositiveIntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'guide_sources'
+        ordering = ['position']
+
+    def __str__(self):
+        return self.text[:80]

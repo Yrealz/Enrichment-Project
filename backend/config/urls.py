@@ -30,4 +30,6 @@ urlpatterns = [
     path('', home, name='home'),
     path('admin/', admin.site.urls),
     path('api/', include('survey.urls')),
+    path('api/accounts/', include('accounts.urls')),
+    path('api/panduan/', include('guides.urls')),
 ]
