@@ -1,11 +1,9 @@
 from django.db import models
-from django.contrib.auth.models import (
-    AbstractBaseUser,
-    PermissionsMixin
-)
+from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+
 from .managers import UserManager
 
-# Create your models here.
+
 class User(AbstractBaseUser, PermissionsMixin):
 
     ROLE_CHOICES = [
@@ -13,7 +11,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         ("admin", "Admin"),
     ]
 
-    user_id = models.BigAutoField(        
+    user_id = models.BigAutoField(
         primary_key=True
     )
 
@@ -49,10 +47,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name"]
 
-    @property
-    def id(self):
-        return self.user_id
-    
     @property
     def is_staff(self):
         return self.role == "admin"

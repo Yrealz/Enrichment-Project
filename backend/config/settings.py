@@ -49,6 +49,7 @@ INSTALLED_APPS = [
 ]
 
 AUTH_USER_MODEL = "accounts.User"
+USERNAME_FIELD = "email"
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',

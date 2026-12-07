@@ -1,7 +1,7 @@
 from django.db import models
 from django.conf import settings
 
-# Create your models here.
+
 class GuidePage(models.Model):
     page_id = models.BigAutoField(primary_key=True)
     title = models.CharField(max_length=200)
@@ -71,17 +71,9 @@ class GuideTopic(models.Model):
 
 
 class GuideBlock(models.Model):
+
     BLOCK_TYPES = [
-        ('intro', 'Pengantar'),
-        ('purposes', 'Tujuan'),
-        ('steps', 'Langkah-langkah'),
-        ('cards', 'Kartu materi'),
-        ('diagram', 'Diagram'),
-        ('terms', 'Istilah'),
-        ('table', 'Tabel'),
-        ('principles', 'Prinsip'),
-        ('appearance', 'Tampilan'),
-        ('custom', 'Konten khusus'),
+        ('custom', 'Konten panduan'),
     ]
 
     block_id = models.BigAutoField(primary_key=True)
@@ -94,12 +86,12 @@ class GuideBlock(models.Model):
 
     block_type = models.CharField(
         max_length=30,
-        choices=BLOCK_TYPES
+        choices=BLOCK_TYPES,
+        default='custom'
     )
 
     title = models.CharField(max_length=255, blank=True)
 
-    # Menyimpan struktur konten sesuai kebutuhan frontend
     content = models.JSONField(default=dict)
 
     position = models.PositiveIntegerField(default=0)
@@ -127,6 +119,12 @@ class GuideBlock(models.Model):
     class Meta:
         db_table = 'guide_blocks'
         ordering = ['position']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['topic', 'block_type'],
+                name='unique_block_type_per_topic'
+            )
+        ]
 
     def __str__(self):
         return f'{self.topic.title} - {self.title or self.block_type}'

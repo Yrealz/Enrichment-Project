@@ -6,53 +6,33 @@ from .models import (
     GuideSource,
 )
 
-# Register your models here.
 class GuideBlockInline(admin.StackedInline):
+
     model = GuideBlock
     extra = 0
-    fields = (
-        'block_type',
-        'title',
-        'content',
-        'position',
-        'is_published',
-    )
 
 
 class GuideSourceInline(admin.TabularInline):
+
     model = GuideSource
     extra = 0
-    fields = (
-        'text',
-        'url',
-        'position',
-    )
 
 
 @admin.register(GuideTopic)
 class GuideTopicAdmin(admin.ModelAdmin):
-    list_display = (
+
+    list_display = [
         'title',
         'page',
         'number',
         'position',
         'is_published',
-        'updated_at',
-    )
+    ]
 
-    list_filter = (
-        'page',
+    list_editable = [
+        'position',
         'is_published',
-    )
-
-    search_fields = (
-        'title',
-        'slug',
-    )
-
-    prepopulated_fields = {
-        'slug': ('title',)
-    }
+    ]
 
     inlines = [
         GuideBlockInline,
@@ -62,31 +42,30 @@ class GuideTopicAdmin(admin.ModelAdmin):
 
 @admin.register(GuidePage)
 class GuidePageAdmin(admin.ModelAdmin):
-    list_display = (
+
+    list_display = [
         'title',
         'is_published',
         'updated_at',
-    )
-
-    search_fields = ('title',)
+    ]
 
 
 @admin.register(GuideBlock)
 class GuideBlockAdmin(admin.ModelAdmin):
-    list_display = (
+
+    list_display = [
         'title',
         'topic',
         'block_type',
+        'updated_at',
+    ]
+
+
+@admin.register(GuideSource)
+class GuideSourceAdmin(admin.ModelAdmin):
+
+    list_display = [
+        'text',
+        'topic',
         'position',
-        'is_published',
-    )
-
-    list_filter = (
-        'block_type',
-        'is_published',
-    )
-
-    search_fields = (
-        'title',
-        'topic__title',
-    )
+    ]

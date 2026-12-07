@@ -22,6 +22,7 @@ interface AuthUser {
   isLoggedIn: boolean;
   name: string;
   email: string;
+  role: "user" | "admin";
 }
 
 const AUTH_STORAGE_KEY = 'surveikit_user';
@@ -41,6 +42,7 @@ function readStoredUser(): AuthUser | null {
         isLoggedIn: true,
         name: typeof parsed.name === 'string' && parsed.name ? parsed.name : 'Peneliti',
         email: parsed.email,
+        role: parsed.role === "admin" ? "admin" : "user",
       };
     }
   } catch {
@@ -152,6 +154,13 @@ export default function App() {
 
     setTransitionType(transition);
     setCurrentScreen(to);
+
+    if (to === "beranda") {
+      window.history.pushState({}, "", "/");
+    } else {
+      window.history.pushState({}, "", `#${to}`);
+    }
+
     if (to === 'panduan-kuesioner') {
       const currentHash = window.location.hash.replace(/^#\/?/, '').trim();
       if (!currentHash.startsWith('panduan-kuesioner')) {

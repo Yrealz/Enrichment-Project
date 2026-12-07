@@ -1,24 +1,16 @@
-
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   loginUser,
   getUserProfile,
 } from '../services/authService';
-import { ScreenType, TransitionType } from '../types';
+import type { AuthUser, ScreenType, TransitionType, UserRole } from '../types/index';
 
 interface LoginScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
-  setUser: (u: {
-    isLoggedIn: boolean;
-    name: string;
-    email: string;
-  }) => void;
-  onAuthSuccess?: (u: {
-    isLoggedIn: boolean;
-    name: string;
-    email: string;
-  }) => void;
+  setUser: (u: AuthUser) => void;
+  onAuthSuccess?: (u: AuthUser) => void;
   authNotice?: string | null;
+  defaultRole?: UserRole;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
@@ -26,10 +18,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   setUser,
   onAuthSuccess,
   authNotice,
+  defaultRole = 'user',
 }) => {
   // State formulir login
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [selectedRole, setSelectedRole] = useState<UserRole>(defaultRole);
+
+  useEffect(() => {
+    setSelectedRole(defaultRole);
+  }, [defaultRole]);
 
   // State tampilan password
   const [showPassword, setShowPassword] = useState(false);
@@ -40,17 +38,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
 
-  // Fungsi untuk memperbarui status login frontend
-  const completeLogin = (userData: {
-    isLoggedIn: boolean;
-    name: string;
-    email: string;
-  }) => {
+  // Role dan identitas berasal dari profil database, bukan dari pilihan tombol.
+  const completeLogin = (userData: AuthUser) => {
     if (onAuthSuccess) {
       onAuthSuccess(userData);
     } else {
       setUser(userData);
-      navigate('kalkulator-diketahui', 'push');
+      navigate(
+        userData.role === 'admin' ? 'admin-dashboard' : 'kalkulator-diketahui',
+        'push'
+      );
     }
   };
 
@@ -83,14 +80,33 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         password: password,
       });
 
-      // 2. Ambil informasi pengguna berdasarkan token JWT
-      const user = await getUserProfile();
+      // 2. Ambil profil aktual dari database melalui token JWT.
+      // Sesuaikan tipe ini dengan bentuk response endpoint profil Django.
+      const user = (await getUserProfile()) as {
+        full_name: string;
+        email: string;
+        role: UserRole;
+      };
 
-      // 3. Perbarui status login di frontend
+      // 3. Pastikan role pilihan cocok dengan role yang tersimpan di database.
+      if (user.role !== 'user' && user.role !== 'admin') {
+        setErrorMessage('Role akun tidak valid. Hubungi administrator.');
+        return;
+      }
+
+      if (user.role !== selectedRole) {
+        setErrorMessage(
+          `Akun ini terdaftar sebagai ${user.role === 'admin' ? 'Admin' : 'Peneliti/Mahasiswa'}. Silakan pilih role yang sesuai.`
+        );
+        return;
+      }
+
+      // 4. Simpan identitas dan role yang sudah diverifikasi dari database.
       completeLogin({
         isLoggedIn: true,
         name: user.full_name,
         email: user.email,
+        role: user.role,
       });
 
     } catch (error: unknown) {
@@ -235,6 +251,41 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               id="auth-form"
               onSubmit={handleSubmit}
             >
+              {/* Role pilihan hanya untuk mencocokkan jenis akun.
+                  Hak akses tetap ditentukan oleh role dari database. */}
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label-md text-xs sm:text-sm text-[#0f1d28] font-bold">
+                  Masuk sebagai
+                </span>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Pilih peran akun">
+                  <button
+                    type="button"
+                    aria-pressed={selectedRole === 'user'}
+                    onClick={() => setSelectedRole('user')}
+                    className={`min-h-[44px] px-3 py-2 rounded-[10px] border text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                      selectedRole === 'user'
+                        ? 'bg-[#E3F2F1] border-[#0B6E69] text-[#005450]'
+                        : 'bg-white border-[#DDE3E8] text-[#536161] hover:bg-[#F4F6F8]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">school</span>
+                    <span>Peneliti / Mhs</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={selectedRole === 'admin'}
+                    onClick={() => setSelectedRole('admin')}
+                    className={`min-h-[44px] px-3 py-2 rounded-[10px] border text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                      selectedRole === 'admin'
+                        ? 'bg-[#E3F2F1] border-[#0B6E69] text-[#005450]'
+                        : 'bg-white border-[#DDE3E8] text-[#536161] hover:bg-[#F4F6F8]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+                    <span>Admin</span>
+                  </button>
+                </div>
+              </div>
 
               {/* Email Field */}
               <div className="flex flex-col gap-1.5">
