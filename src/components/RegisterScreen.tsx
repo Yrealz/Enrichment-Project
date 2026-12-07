@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { ScreenType, TransitionType } from '../types';
+import React, { useEffect, useState } from 'react';
+import { AuthUser, ScreenType, TransitionType, UserRole } from '../types';
 
 interface RegisterScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
-  setUser: (u: { isLoggedIn: boolean; name: string; email: string }) => void;
-  onAuthSuccess?: (u: { isLoggedIn: boolean; name: string; email: string }) => void;
+  setUser: (u: AuthUser) => void;
+  onAuthSuccess?: (u: AuthUser) => void;
   authNotice?: string | null;
+  defaultRole?: UserRole;
 }
 
 export const RegisterScreen: React.FC<RegisterScreenProps> = ({
@@ -13,9 +14,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   setUser,
   onAuthSuccess,
   authNotice,
+  defaultRole = 'user',
 }) => {
   const [fullName, setFullName] = useState('Budi Pratama');
   const [email, setEmail] = useState('budi.pratama@kampus.ac.id');
+  const [selectedRole, setSelectedRole] = useState<UserRole>(defaultRole);
   const [password, setPassword] = useState('password123');
   const [confirmPassword, setConfirmPassword] = useState('password123');
   const [showPassword, setShowPassword] = useState(false);
@@ -24,12 +27,16 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [helpNotice, setHelpNotice] = useState<string | null>(null);
 
-  const completeRegister = (userData: { isLoggedIn: boolean; name: string; email: string }) => {
+  useEffect(() => {
+    setSelectedRole(defaultRole);
+  }, [defaultRole]);
+
+  const completeRegister = (userData: AuthUser) => {
     if (onAuthSuccess) {
       onAuthSuccess(userData);
     } else {
       setUser(userData);
-      navigate('kalkulator-diketahui', 'push');
+      navigate(userData.role === 'admin' ? 'admin-dashboard' : 'kalkulator-diketahui', 'push');
     }
   };
 
@@ -50,13 +57,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
       try {
         const raw = localStorage.getItem('surveikit_accounts');
-        const accounts: Array<{ name: string; email: string; password: string }> = raw
+        const accounts: Array<{ name: string; email: string; password: string; role?: UserRole }> = raw
           ? JSON.parse(raw)
           : [];
         const filtered = accounts.filter(
           (acc) => acc.email.toLowerCase() !== cleanEmail.toLowerCase()
         );
-        filtered.push({ name: cleanName, email: cleanEmail, password });
+        filtered.push({ name: cleanName, email: cleanEmail, password, role: selectedRole });
         localStorage.setItem('surveikit_accounts', JSON.stringify(filtered));
       } catch {
         // Ignore storage errors
@@ -67,6 +74,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         isLoggedIn: true,
         name: cleanName,
         email: cleanEmail,
+        role: selectedRole,
       });
     }, 280);
   };
@@ -150,6 +158,41 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
               {/* Form */}
               <form className="mt-6 flex flex-col gap-4" id="signup-form" onSubmit={handleSubmit}>
+                {/* Role Selector */}
+                <div className="flex flex-col gap-1.5 text-left">
+                  <span className="font-label-md text-xs sm:text-sm text-[#0f1d28] font-bold">
+                    Daftar sebagai
+                  </span>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Pilih peran akun">
+                    <button
+                      type="button"
+                      aria-pressed={selectedRole === 'user'}
+                      onClick={() => setSelectedRole('user')}
+                      className={`min-h-[44px] px-3 py-2 rounded-[10px] border text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        selectedRole === 'user'
+                          ? 'bg-[#E3F2F1] border-[#0B6E69] text-[#005450]'
+                          : 'bg-white border-[#DDE3E8] text-[#536161] hover:bg-[#F4F6F8]'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">school</span>
+                      <span>Peneliti / Mhs</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={selectedRole === 'admin'}
+                      onClick={() => setSelectedRole('admin')}
+                      className={`min-h-[44px] px-3 py-2 rounded-[10px] border text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        selectedRole === 'admin'
+                          ? 'bg-[#E3F2F1] border-[#0B6E69] text-[#005450]'
+                          : 'bg-white border-[#DDE3E8] text-[#536161] hover:bg-[#F4F6F8]'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+                      <span>Admin</span>
+                    </button>
+                  </div>
+                </div>
+
                 {/* Field: Nama Lengkap */}
                 <div className="flex flex-col gap-1.5 text-left">
                   <label className="font-label-md text-xs sm:text-sm text-[#0f1d28] font-bold flex items-center justify-between" htmlFor="full-name">
@@ -305,8 +348,9 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 onClick={() => {
                   completeRegister({
                     isLoggedIn: true,
-                    name: 'Peneliti Baru',
-                    email: 'peneliti.baru@gmail.com',
+                    name: selectedRole === 'admin' ? 'Admin SurveiKit' : 'Peneliti Baru',
+                    email: selectedRole === 'admin' ? 'admin@surveikit.id' : 'peneliti.baru@gmail.com',
+                    role: selectedRole,
                   });
                 }}
                 className="w-full h-11 bg-white hover:bg-[#ecf4ff] text-[#0f1d28] font-label-md text-xs sm:text-sm font-medium rounded-[10px] border border-[#DDE3E8] shadow-sm flex items-center justify-center gap-2.5 transition-all active:scale-[0.99] cursor-pointer"

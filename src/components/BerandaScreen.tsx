@@ -77,6 +77,8 @@ export const COLLECTION_METHODS: CollectionMethod[] = [
   },
 ];
 
+import type { BerandaMateriData } from '../data/researchMaterials';
+
 interface BerandaScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
@@ -85,6 +87,9 @@ interface BerandaScreenProps {
   setObjectives?: (objs: string[]) => void;
   isLoggedIn?: boolean;
   onOpenToolkit?: (hash: string) => void;
+  berandaMateri?: BerandaMateriData;
+  isAdmin?: boolean;
+  onEditAsAdmin?: () => void;
 }
 
 export const BerandaScreen: React.FC<BerandaScreenProps> = ({
@@ -95,7 +100,24 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
   setObjectives,
   isLoggedIn = false,
   onOpenToolkit,
+  berandaMateri,
+  isAdmin = false,
+  onEditAsAdmin,
 }) => {
+  const materiMethods = berandaMateri?.collectionMethods ?? COLLECTION_METHODS;
+  const introBadge = berandaMateri?.introBadge ?? 'Mengenal survey';
+  const introTitle = berandaMateri?.introTitle ?? 'Apa itu survey?';
+  const introDescription =
+    berandaMateri?.introDescription ??
+    'Survey adalah metode penelitian ilmiah untuk menyusun deskripsi berbasis data guna menjawab permasalahan yang berkaitan dengan keadaan suatu populasi atau jumlah subjek yang besar.';
+  const populationTitle = berandaMateri?.populationTitle ?? 'Populasi dan sample';
+  const populationDescription =
+    berandaMateri?.populationDescription ??
+    'Sample sebagai perwakilan diambil dari populasi, lalu data dari sample tersebut digeneralisasi untuk menggambarkan keadaan seluruh populasi.';
+  const methodsTitle = berandaMateri?.methodsTitle ?? 'Metode pengumpulan data survey';
+  const methodsSubtitle =
+    berandaMateri?.methodsSubtitle ??
+    'Data survey dapat dikumpulkan dengan beberapa metode berikut. Klik salah satu metode untuk melihat keunggulan dan kelemahannya.';
   const defaultObjectives = [
     'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
   ];
@@ -106,7 +128,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
   const [localObjectives, setLocalObjectives] = useState<string[]>(
     objectives && objectives.length > 0 ? objectives : defaultObjectives
   );
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSubmittingTopic, setIsSubmittingTopic] = useState(false);
   const [selectedMethodId, setSelectedMethodId] = useState<string | null>(null);
 
   const handleAddObjective = () => {
@@ -128,7 +150,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
     });
   };
 
-  const selectedMethod = COLLECTION_METHODS.find((m) => m.id === selectedMethodId) || null;
+  const selectedMethod = materiMethods.find((m) => m.id === selectedMethodId) || null;
 
   const sampleTopics = [
     {
@@ -136,27 +158,26 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
       text: 'Kepuasan pelanggan kafe kampus terhadap layanan digital ordering',
       objective: 'Mengukur tingkat kepuasan pelanggan terhadap kecepatan dan kemudahan sistem digital ordering',
       icon: 'local_cafe',
-      type: 'survei',
     },
     {
       title: 'Minat belanja online Gen Z',
       text: 'Minat belanja online Gen Z pada platform live shopping di Indonesia',
       objective: 'Menganalisis faktor interaktivitas dan promo harga yang memicu pembelian impulsif Gen Z',
       icon: 'shopping_bag',
-      type: 'survei',
     },
     {
-      title: 'Efektivitas aplikasi belajar baru',
-      text: 'Efektivitas aplikasi belajar baru terhadap pemahaman konsep statistika mahasiswa semester 3',
-      objective: 'Menguji perbedaan peningkatan pemahaman konsep statistika antara kelompok perlakuan dan kelompok kontrol',
-      icon: 'devices',
-      type: 'non-survei',
+      title: 'Kepuasan pembelajaran daring',
+      text: 'Kepuasan mahasiswa terhadap kualitas pembelajaran daring di perguruan tinggi',
+      objective: 'Mengetahui persepsi mahasiswa terkait materi ajar, interaksi dosen, dan aksesibilitas platform',
+      icon: 'school',
     },
   ];
 
-  const handleAnalyze = () => {
-    const textToAnalyze = localTopic.trim() || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
-    setTopic(textToAnalyze);
+  const handleStartQuestionnaire = () => {
+    const textToUse =
+      localTopic.trim() ||
+      'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
+    setTopic(textToUse);
 
     const validObjectives = localObjectives
       .map((o) => o.trim())
@@ -167,24 +188,11 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
       setObjectives(finalObjectives);
     }
 
-    setIsAnalyzing(true);
-
+    setIsSubmittingTopic(true);
     setTimeout(() => {
-      setIsAnalyzing(false);
-      const combined = `${textToAnalyze} ${finalObjectives.join(' ')}`.toLowerCase();
-      // If the topic or objective indicates an intervention / effectiveness / experiment study, route to Non-Survei recommendation
-      if (
-        combined.includes('efektivitas') ||
-        combined.includes('eksperimen') ||
-        combined.includes('perlakuan') ||
-        combined.includes('uji coba alat') ||
-        combined.includes('kelompok kontrol')
-      ) {
-        navigate('hasil-non-survei', 'push');
-      } else {
-        navigate('hasil-survei', 'push');
-      }
-    }, 350);
+      setIsSubmittingTopic(false);
+      navigate('hasil-survei', 'push');
+    }, 150);
   };
 
   return (
@@ -210,18 +218,18 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                   </h1>
 
                   <p className="font-body-lg text-base sm:text-lg text-[#536161] max-w-3xl leading-relaxed mb-6">
-                    <strong className="text-[#005450] font-semibold">SurveiKit</strong> adalah platform akademik interaktif yang membantu mahasiswa, akademisi, dan peneliti pemula merancang metodologi riset secara tepat. Dari mendeteksi kelayakan metode pengumpulan data, menghitung ukuran sampel yang representatif (Cochran &amp; Slovin), hingga memvalidasi instrumen kuesioner sebelum disebar ke lapangan.
+                    <strong className="text-[#005450] font-semibold">SurveiKit</strong> adalah platform akademik interaktif yang membantu mahasiswa, akademisi, dan peneliti pemula memahami metode pengumpulan data survei, menyusun variabel serta draf pertanyaan kuesioner, menghitung ukuran sampel yang representatif (Cochran &amp; Slovin), hingga menguji validitas dan reliabilitas instrumen sebelum disebar ke lapangan.
                   </p>
 
                   {/* 3 Core Value Highlights */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
                     <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs">
                       <div className="flex items-center gap-2.5 text-[#005450] mb-1.5">
-                        <span className="material-symbols-outlined text-[20px]">psychology_alt</span>
-                        <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28]">Rekomendasi Metode</h3>
+                        <span className="material-symbols-outlined text-[20px]">menu_book</span>
+                        <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28]">Informasi Metode Survei</h3>
                       </div>
                       <p className="font-body-sm text-xs text-[#536161] leading-relaxed">
-                        Cari tahu apakah topik penelitianmu tepat menggunakan survei kuantitatif atau butuh metode eksperimen.
+                        Pelajari karakteristik, keunggulan, dan kelemahan berbagai metode pengumpulan data survei.
                       </p>
                     </div>
 
@@ -259,7 +267,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                       }}
                       className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0b6e69] hover:bg-[#005450] text-white font-label-md text-sm font-bold shadow-sm transition-all"
                     >
-                      <span>Cek Topik Penelitianmu</span>
+                      <span>Susun Variabel &amp; Kuesioner</span>
                       <span className="material-symbols-outlined text-[18px]">arrow_downward</span>
                     </a>
 
@@ -279,21 +287,31 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
             {/* SECTION 1: INFO SECTION (Mengenal Survey) */}
             <section className="w-full max-w-[1100px] mx-auto pt-2 pb-12" id="tentang-survei-section">
               {/* Category Pill Badge */}
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d4e3e2] text-[#005450] font-label-md text-xs tracking-wider uppercase font-semibold">
                   <span className="material-symbols-outlined text-[15px]">school</span>
-                  Mengenal survey
+                  {introBadge}
                 </span>
+                {isAdmin && onEditAsAdmin && (
+                  <button
+                    type="button"
+                    onClick={onEditAsAdmin}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#E3F2F1] hover:bg-[#d4e3e2] border border-[#0B6E69]/25 text-[#0B6E69] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">edit_note</span>
+                    <span>Edit materi Beranda</span>
+                  </button>
+                )}
               </div>
 
               {/* H1 Headline */}
               <h1 className="font-headline-xl text-3xl sm:text-4xl lg:text-[40px] text-[#0f1d28] tracking-tight mt-3 mb-4 font-extrabold">
-                Apa itu survey?
+                {introTitle}
               </h1>
 
               {/* Descriptive lead paragraph */}
               <p className="font-body-lg text-base md:text-lg text-[#536161] max-w-4xl mb-10 leading-relaxed">
-                Survey adalah metode penelitian ilmiah untuk menyusun deskripsi berbasis data guna menjawab permasalahan yang berkaitan dengan keadaan suatu populasi atau jumlah subjek yang besar.
+                {introDescription}
               </p>
 
               {/* Side-by-side Cards: Concept & Vector Visualization */}
@@ -303,10 +321,10 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                   <div>
                     <div className="flex items-center gap-2 mb-3">
                       <span className="material-symbols-outlined text-[#005450] text-[22px]">account_tree</span>
-                      <h2 className="font-headline-sm text-lg text-[#0f1d28] font-bold">Populasi dan sample</h2>
+                      <h2 className="font-headline-sm text-lg text-[#0f1d28] font-bold">{populationTitle}</h2>
                     </div>
                     <p className="font-body-md text-sm md:text-base text-[#536161] leading-relaxed mb-6">
-                      Sample sebagai perwakilan diambil dari populasi, lalu data dari sample tersebut digeneralisasi untuk menggambarkan keadaan seluruh populasi.
+                      {populationDescription}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2.5 pt-4">
@@ -476,18 +494,18 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
               </div>
 
               {/* Sub-section Header */}
-              <div className="mt-8 mb-6">
+              <div id="metode-pengumpulan-anchor" className="mt-8 mb-6 scroll-mt-24">
                 <h2 className="font-headline-md text-2xl text-[#0f1d28] font-bold mb-1">
-                  Metode pengumpulan data survey
+                  {methodsTitle}
                 </h2>
                 <p className="font-body-md text-sm md:text-base text-[#536161]">
-                  Data survey dapat dikumpulkan dengan beberapa metode berikut. Klik salah satu metode untuk melihat keunggulan dan kelemahannya.
+                  {methodsSubtitle}
                 </p>
               </div>
 
               {/* MOBILE ACCORDION VIEW (< sm) */}
               <div className="flex flex-col gap-3.5 sm:hidden mb-10">
-                {COLLECTION_METHODS.map((method) => {
+                {materiMethods.map((method) => {
                   const isSelected = selectedMethodId === method.id;
                   return (
                     <div key={method.id} className="flex flex-col">
@@ -595,7 +613,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
               <div className="hidden sm:block mb-10">
                 {/* 4 Interactive Method Cards Row */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-5">
-                  {COLLECTION_METHODS.map((method) => {
+                  {materiMethods.map((method) => {
                     const isSelected = selectedMethodId === method.id;
                     return (
                       <button
@@ -743,7 +761,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     if (txt) txt.focus();
                   }}
                 >
-                  <span>Mulai analisis topik</span>
+                  <span>Mulai susun kuesioner</span>
                   <span className="material-symbols-outlined text-[18px]">south</span>
                 </a>
               </div>
@@ -855,26 +873,17 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-[#DDE3E8]/50">
                     <div className="text-xs text-[#536161]">
-                      Pilihan analisis: <span className="font-semibold text-[#005450]">{(localTopic + ' ' + localObjectives.join(' ')).toLowerCase().includes('efektivitas') ? 'Mengarahkan ke Rekomendasi Non-Survei' : 'Mengarahkan ke Rekomendasi Survei'}</span>
+                      Langkah berikutnya: <span className="font-semibold text-[#005450]">Pemetaan variabel &amp; penyusunan pertanyaan kuesioner</span>
                     </div>
                     <button
                       id="btn-analisis"
                       type="button"
-                      disabled={isAnalyzing}
-                      onClick={handleAnalyze}
+                      disabled={isSubmittingTopic}
+                      onClick={handleStartQuestionnaire}
                       className="w-full sm:w-auto bg-[#0b6e69] hover:bg-[#005450] text-white font-label-md text-sm font-bold px-6 py-3 rounded-[10px] min-h-[44px] inline-flex items-center justify-center gap-2 transition shadow-sm active:scale-[0.99] cursor-pointer"
                     >
-                      {isAnalyzing ? (
-                        <>
-                          <span className="material-symbols-outlined text-[18px] animate-spin">refresh</span>
-                          <span>Menganalisis...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Analisis topik</span>
-                          <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                        </>
-                      )}
+                      <span>Susun variabel &amp; kuesioner</span>
+                      <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                     </button>
                   </div>
                 </div>
@@ -930,10 +939,10 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     1
                   </div>
                   <h3 className="font-headline-sm text-lg text-[#0f1d28] font-bold mb-2">
-                    Tulis topik proyek
+                    Tulis topik &amp; tujuan
                   </h3>
                   <p className="font-body-md text-sm text-[#536161] leading-relaxed">
-                    Cukup satu atau dua kalimat. Sistem membaca variabel, populasi, dan tujuan penelitianmu.
+                    Tuliskan topik serta tujuan penelitianmu untuk memetakan variabel apa saja yang perlu diukur.
                   </p>
                 </div>
 
@@ -943,10 +952,10 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     2
                   </div>
                   <h3 className="font-headline-sm text-lg text-[#0f1d28] font-bold mb-2">
-                    Terima rekomendasi metode
+                    Susun variabel &amp; pertanyaan
                   </h3>
                   <p className="font-body-md text-sm text-[#536161] leading-relaxed">
-                    Kamu mendapat metode yang paling cocok beserta alasan, kelebihan, dan kekurangannya.
+                    Tentukan variabel, pilih skala jawaban (biner atau Likert), dan susun draf butir pertanyaan kuesioner.
                   </p>
                 </div>
 
@@ -956,10 +965,10 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     3
                   </div>
                   <h3 className="font-headline-sm text-lg text-[#0f1d28] font-bold mb-2">
-                    Pakai toolkit bila survei
+                    Gunakan toolkit survei
                   </h3>
                   <p className="font-body-md text-sm text-[#536161] leading-relaxed">
-                    Jika metodenya survei, alat bantu pembuatan kuesioner langsung terbuka untukmu.
+                    Hitung jumlah sampel responden yang tepat serta pelajari cara uji validitas dan reliabilitas instrumen.
                   </p>
                 </div>
               </div>
@@ -976,7 +985,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     Isi toolkit survei
                   </h2>
                   <p className="font-body-md text-sm md:text-base text-[#536161] max-w-xl mx-auto">
-                    Alat ini hanya muncul bila metode yang disarankan untuk topikmu adalah survei.
+                    Alat bantu lengkap untuk menghitung jumlah sampel serta menguji validitas dan reliabilitas instrumen surveimu.
                   </p>
                   {!isLoggedIn && (
                     <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E3F2F1] border border-[#0B6E69]/20 text-xs sm:text-sm font-semibold text-[#005450]">

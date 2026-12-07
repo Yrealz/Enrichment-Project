@@ -5,30 +5,33 @@
 
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { GoalItem, ScreenType, TransitionType } from './types';
+import { AuthUser, GoalItem, ScreenType, TransitionType, UserRole } from './types';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { BerandaScreen } from './components/BerandaScreen';
 import { HasilSurveiScreen, createEmptyVariable } from './components/HasilSurveiScreen';
-import { HasilNonSurveiScreen } from './components/HasilNonSurveiScreen';
 import { LangkahBerikutnyaScreen } from './components/LangkahBerikutnyaScreen';
 import { KalkulatorDiketahuiScreen } from './components/KalkulatorDiketahuiScreen';
 import { KalkulatorTidakDiketahuiScreen } from './components/KalkulatorTidakDiketahuiScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { RegisterScreen } from './components/RegisterScreen';
-import { PanduanKuesionerScreen } from './components/PanduanKuesionerScreen';
-
-interface AuthUser {
-  isLoggedIn: boolean;
-  name: string;
-  email: string;
-}
+import { PanduanKuesionerScreen, PanduanTopicId } from './components/PanduanKuesionerScreen';
+import { AdminDashboardScreen, AdminEditorTab } from './components/AdminDashboardScreen';
+import {
+  ResearchMaterialsData,
+  loadResearchMaterials,
+  resetResearchMaterials,
+  saveResearchMaterials,
+} from './data/researchMaterials';
 
 const AUTH_STORAGE_KEY = 'surveikit_user';
 const TOOLKIT_SCREENS: ScreenType[] = ['kalkulator-diketahui', 'kalkulator-tidak-diketahui'];
 const TOOLKIT_HASHES = ['cek-validitas', 'cek-reliabilitas', 'kalkulator-sampel'];
+const ADMIN_HASHES = ['admin', 'admin-dashboard'];
 const TOOLKIT_AUTH_NOTICE =
   'Silakan masuk atau buat akun terlebih dahulu untuk mengakses fitur Toolkit survei.';
+const ADMIN_AUTH_NOTICE =
+  'Silakan masuk menggunakan akun dengan peran Admin untuk membuka Panel Admin Materi.';
 
 function readStoredUser(): AuthUser | null {
   if (typeof window === 'undefined') return null;
@@ -41,6 +44,7 @@ function readStoredUser(): AuthUser | null {
         isLoggedIn: true,
         name: typeof parsed.name === 'string' && parsed.name ? parsed.name : 'Peneliti',
         email: parsed.email,
+        role: parsed.role === 'admin' ? 'admin' : 'user',
       };
     }
   } catch {
@@ -51,27 +55,47 @@ function readStoredUser(): AuthUser | null {
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
+  const [materials, setMaterials] = useState<ResearchMaterialsData>(() => loadResearchMaterials());
+  const [adminEditorTab, setAdminEditorTab] = useState<AdminEditorTab>('beranda');
 
   const initialHash =
     typeof window !== 'undefined' ? window.location.hash.replace(/^#\/?/, '').trim() : '';
   const initialHashIsToolkit = TOOLKIT_HASHES.includes(initialHash);
+  const initialHashIsAdmin = ADMIN_HASHES.includes(initialHash);
 
   const [pendingToolkitRedirect, setPendingToolkitRedirect] = useState<{
     screen: ScreenType;
     hash?: string;
-  } | null>(() =>
-    initialHashIsToolkit && !readStoredUser()
-      ? { screen: 'kalkulator-diketahui', hash: `#/${initialHash}` }
-      : null
-  );
+  } | null>(() => {
+    const stored = readStoredUser();
+    if (stored?.isLoggedIn) return null;
+    if (initialHashIsAdmin) {
+      return { screen: 'admin-dashboard', hash: '#/admin' };
+    }
+    if (initialHashIsToolkit) {
+      return { screen: 'kalkulator-diketahui', hash: `#/${initialHash}` };
+    }
+    return null;
+  });
 
-  const [authNotice, setAuthNotice] = useState<string | null>(() =>
-    initialHashIsToolkit && !readStoredUser() ? TOOLKIT_AUTH_NOTICE : null
+  const [authNotice, setAuthNotice] = useState<string | null>(() => {
+    const stored = readStoredUser();
+    if (stored?.isLoggedIn) return null;
+    if (initialHashIsAdmin) return ADMIN_AUTH_NOTICE;
+    if (initialHashIsToolkit) return TOOLKIT_AUTH_NOTICE;
+    return null;
+  });
+
+  const [loginDefaultRole, setLoginDefaultRole] = useState<UserRole>(() =>
+    initialHashIsAdmin ? 'admin' : 'user'
   );
 
   const getInitialScreen = (): ScreenType => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.replace(/^#\/?/, '').trim();
+      if (ADMIN_HASHES.includes(hash)) {
+        return readStoredUser()?.isLoggedIn ? 'admin-dashboard' : 'login';
+      }
       if (TOOLKIT_HASHES.includes(hash)) {
         return readStoredUser()?.isLoggedIn ? 'kalkulator-diketahui' : 'login';
       }
@@ -99,7 +123,7 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (initialHashIsToolkit && !user?.isLoggedIn && typeof window !== 'undefined') {
+    if ((initialHashIsToolkit || initialHashIsAdmin) && !user?.isLoggedIn && typeof window !== 'undefined') {
       window.location.hash = '#/login';
     }
   }, []);
@@ -128,9 +152,15 @@ export default function App() {
     );
   }, [objectives]);
 
-  const requireToolkitAuth = (targetScreen: ScreenType, targetHash?: string) => {
+  const requireAuth = (
+    targetScreen: ScreenType,
+    targetHash?: string,
+    notice: string = TOOLKIT_AUTH_NOTICE,
+    preferredRole: UserRole = 'user'
+  ) => {
     setPendingToolkitRedirect({ screen: targetScreen, hash: targetHash });
-    setAuthNotice(TOOLKIT_AUTH_NOTICE);
+    setAuthNotice(notice);
+    setLoginDefaultRole(preferredRole);
     setTransitionType('push');
     setCurrentScreen('login');
     if (typeof window !== 'undefined') {
@@ -141,18 +171,26 @@ export default function App() {
 
   const navigate = (to: ScreenType, transition: TransitionType = 'none') => {
     if (TOOLKIT_SCREENS.includes(to) && !user?.isLoggedIn) {
-      requireToolkitAuth(to);
+      requireAuth(to, undefined, TOOLKIT_AUTH_NOTICE, 'user');
+      return;
+    }
+
+    if (to === 'admin-dashboard' && !user?.isLoggedIn) {
+      requireAuth('admin-dashboard', '#/admin', ADMIN_AUTH_NOTICE, 'admin');
       return;
     }
 
     if (to !== 'login' && to !== 'register') {
       setPendingToolkitRedirect(null);
       setAuthNotice(null);
+      setLoginDefaultRole('user');
     }
 
     setTransitionType(transition);
     setCurrentScreen(to);
-    if (to === 'panduan-kuesioner') {
+    if (to === 'admin-dashboard') {
+      window.location.hash = '#/admin';
+    } else if (to === 'panduan-kuesioner') {
       const currentHash = window.location.hash.replace(/^#\/?/, '').trim();
       if (!currentHash.startsWith('panduan-kuesioner')) {
         window.location.hash = '#/panduan-kuesioner/proses';
@@ -162,6 +200,7 @@ export default function App() {
       if (
         currentHash.startsWith('panduan-kuesioner') ||
         TOOLKIT_HASHES.includes(currentHash) ||
+        ADMIN_HASHES.includes(currentHash) ||
         currentHash === 'login' ||
         currentHash === 'register'
       ) {
@@ -173,11 +212,33 @@ export default function App() {
 
   const handleOpenToolkitWithHash = (hash: string) => {
     if (!user?.isLoggedIn) {
-      requireToolkitAuth('kalkulator-diketahui', hash);
+      requireAuth('kalkulator-diketahui', hash, TOOLKIT_AUTH_NOTICE, 'user');
       return;
     }
     window.location.hash = hash;
     navigate('kalkulator-diketahui', 'push');
+  };
+
+  const handleSaveMaterials = (next: ResearchMaterialsData) => {
+    const saved = saveResearchMaterials(next);
+    setMaterials(saved);
+  };
+
+  const handleResetMaterials = (): ResearchMaterialsData => {
+    const defaults = resetResearchMaterials();
+    setMaterials(defaults);
+    return defaults;
+  };
+
+  const openAdminEditor = (tab: AdminEditorTab) => {
+    setAdminEditorTab(tab);
+    navigate('admin-dashboard', 'push');
+  };
+
+  const mapPanduanTopicToAdminTab = (topicId: PanduanTopicId): AdminEditorTab => {
+    if (topicId === 'proses') return 'panduan-proses';
+    if (topicId === 'aturan') return 'panduan-aturan';
+    return 'panduan-cfa';
   };
 
   const handleAuthSuccess = (loggedInUser: AuthUser) => {
@@ -188,9 +249,14 @@ export default function App() {
       // Ignore storage write errors
     }
 
-    const destination = pendingToolkitRedirect ?? { screen: 'kalkulator-diketahui' as ScreenType };
+    const destination =
+      pendingToolkitRedirect ??
+      (loggedInUser.role === 'admin'
+        ? { screen: 'admin-dashboard' as ScreenType, hash: '#/admin' }
+        : { screen: 'kalkulator-diketahui' as ScreenType, hash: '#/kalkulator-sampel' });
     setPendingToolkitRedirect(null);
     setAuthNotice(null);
+    setLoginDefaultRole('user');
     setTransitionType('push');
     setCurrentScreen(destination.screen);
     if (typeof window !== 'undefined') {
@@ -203,12 +269,13 @@ export default function App() {
     setUser(null);
     setPendingToolkitRedirect(null);
     setAuthNotice(null);
+    setLoginDefaultRole('user');
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // Ignore storage remove errors
     }
-    if (TOOLKIT_SCREENS.includes(currentScreen)) {
+    if (TOOLKIT_SCREENS.includes(currentScreen) || currentScreen === 'admin-dashboard') {
       setTransitionType('push_back');
       setCurrentScreen('beranda');
       if (typeof window !== 'undefined') {
@@ -221,9 +288,17 @@ export default function App() {
   React.useEffect(() => {
     const handleHash = () => {
       const hash = window.location.hash.replace(/^#\/?/, '').trim();
-      if (TOOLKIT_HASHES.includes(hash)) {
+      if (ADMIN_HASHES.includes(hash)) {
         if (!user?.isLoggedIn) {
-          requireToolkitAuth('kalkulator-diketahui', `#/${hash}`);
+          requireAuth('admin-dashboard', '#/admin', ADMIN_AUTH_NOTICE, 'admin');
+          return;
+        }
+        if (currentScreen !== 'admin-dashboard') {
+          setCurrentScreen('admin-dashboard');
+        }
+      } else if (TOOLKIT_HASHES.includes(hash)) {
+        if (!user?.isLoggedIn) {
+          requireAuth('kalkulator-diketahui', `#/${hash}`, TOOLKIT_AUTH_NOTICE, 'user');
           return;
         }
         if (currentScreen !== 'kalkulator-diketahui' && currentScreen !== 'kalkulator-tidak-diketahui') {
@@ -246,7 +321,12 @@ export default function App() {
           setCurrentScreen('beranda');
         }
       } else if (hash === '') {
-        if (currentScreen === 'panduan-kuesioner' || currentScreen === 'login' || currentScreen === 'register') {
+        if (
+          currentScreen === 'panduan-kuesioner' ||
+          currentScreen === 'login' ||
+          currentScreen === 'register' ||
+          currentScreen === 'admin-dashboard'
+        ) {
           setCurrentScreen('beranda');
         }
       }
@@ -260,8 +340,11 @@ export default function App() {
   }, [currentScreen, user]);
 
   const effectiveScreen: ScreenType =
-    TOOLKIT_SCREENS.includes(currentScreen) && !user?.isLoggedIn ? 'login' : currentScreen;
+    (TOOLKIT_SCREENS.includes(currentScreen) || currentScreen === 'admin-dashboard') && !user?.isLoggedIn
+      ? 'login'
+      : currentScreen;
 
+  const isAdmin = Boolean(user?.isLoggedIn && user.role === 'admin');
   const isMinimalHeader = effectiveScreen === 'login' || effectiveScreen === 'register';
 
   const variants = {
@@ -306,7 +389,7 @@ export default function App() {
       />
 
       {/* Screen Container with Transitions */}
-      <div className="flex-1 flex flex-col relative w-full overflow-x-hidden">
+      <div className="flex-1 flex flex-col relative w-full overflow-x-clip">
         <AnimatePresence mode="wait" custom={transitionType}>
           <motion.div
             key={effectiveScreen}
@@ -326,6 +409,9 @@ export default function App() {
                 setObjectives={setObjectives}
                 isLoggedIn={Boolean(user?.isLoggedIn)}
                 onOpenToolkit={handleOpenToolkitWithHash}
+                berandaMateri={materials.beranda}
+                isAdmin={isAdmin}
+                onEditAsAdmin={() => openAdminEditor('beranda')}
               />
             )}
 
@@ -347,19 +433,13 @@ export default function App() {
               />
             )}
 
-            {effectiveScreen === 'hasil-non-survei' && (
-              <HasilNonSurveiScreen
-                navigate={navigate}
-                topic={topic}
-                setTopic={setTopic}
-                objectives={objectives}
-              />
-            )}
-
             {effectiveScreen === 'kalkulator-diketahui' && user?.isLoggedIn && (
               <KalkulatorDiketahuiScreen
                 navigate={navigate}
                 topic={topic}
+                instrumentQualityData={materials.instrumentQuality}
+                isAdmin={isAdmin}
+                onEditAsAdmin={() => openAdminEditor('instrumen')}
               />
             )}
 
@@ -367,11 +447,30 @@ export default function App() {
               <KalkulatorTidakDiketahuiScreen
                 navigate={navigate}
                 topic={topic}
+                instrumentQualityData={materials.instrumentQuality}
+                isAdmin={isAdmin}
+                onEditAsAdmin={() => openAdminEditor('instrumen')}
               />
             )}
 
             {effectiveScreen === 'panduan-kuesioner' && (
-              <PanduanKuesionerScreen navigate={navigate} />
+              <PanduanKuesionerScreen
+                navigate={navigate}
+                data={materials.panduan}
+                isAdmin={isAdmin}
+                onEditAsAdmin={(topicId) => openAdminEditor(mapPanduanTopicToAdminTab(topicId))}
+              />
+            )}
+
+            {effectiveScreen === 'admin-dashboard' && user?.isLoggedIn && (
+              <AdminDashboardScreen
+                navigate={navigate}
+                user={user}
+                materials={materials}
+                onSaveMaterials={handleSaveMaterials}
+                onResetMaterials={handleResetMaterials}
+                initialTab={adminEditorTab}
+              />
             )}
 
             {effectiveScreen === 'login' && (
@@ -380,6 +479,7 @@ export default function App() {
                 setUser={setUser}
                 onAuthSuccess={handleAuthSuccess}
                 authNotice={authNotice}
+                defaultRole={loginDefaultRole}
               />
             )}
 
@@ -389,6 +489,7 @@ export default function App() {
                 setUser={setUser}
                 onAuthSuccess={handleAuthSuccess}
                 authNotice={authNotice}
+                defaultRole={loginDefaultRole}
               />
             )}
           </motion.div>

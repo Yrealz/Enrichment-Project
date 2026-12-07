@@ -249,11 +249,11 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                 <span>Ubah topik</span>
               </a>
               <span className="font-code-sm text-xs uppercase tracking-widest text-[#536161] font-semibold">
-                HASIL ANALISIS TOPIK
+                PENYUSUNAN KUESIONER
               </span>
             </div>
             <h1 className="font-headline-xl text-3xl md:text-4xl text-[#0f1d28] tracking-tight font-extrabold pt-1">
-              Metode yang cocok untuk proyekmu
+              Rancang variabel dan pertanyaan kuesionermu
             </h1>
           </div>
 
@@ -265,25 +265,15 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                 Topik kamu
               </span>
             </div>
-            <blockquote className="font-headline-sm text-lg md:text-xl text-[#0f1d28] font-bold mb-4 leading-snug">
+            <blockquote className="font-headline-sm text-lg md:text-xl text-[#0f1d28] font-bold mb-3 leading-snug">
               “{currentTopic}”
             </blockquote>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#dbeaf9] text-[#3e4948] font-label-sm text-xs">
-                <span className="font-semibold text-[#536161] mr-1.5">Variabel bebas:</span> penggunaan media sosial
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#dbeaf9] text-[#3e4948] font-label-sm text-xs">
-                <span className="font-semibold text-[#536161] mr-1.5">Variabel terikat:</span> prestasi belajar
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#dbeaf9] text-[#3e4948] font-label-sm text-xs">
-                <span className="font-semibold text-[#536161] mr-1.5">Populasi:</span> mahasiswa
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#dbeaf9] text-[#3e4948] font-label-sm text-xs">
-                <span className="font-semibold text-[#536161] mr-1.5">Lokasi:</span> Jakarta
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#dbeaf9] text-[#3e4948] font-label-sm text-xs">
-                <span className="font-semibold text-[#536161] mr-1.5">Pendekatan:</span> kuantitatif
-              </span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#536161] pt-1">
+              <span>1. Pemetaan tujuan</span>
+              <span aria-hidden="true">·</span>
+              <span>2. Penentuan variabel &amp; skala</span>
+              <span aria-hidden="true">·</span>
+              <span>3. Penyusunan draf pertanyaan</span>
             </div>
           </div>
 
@@ -1044,14 +1034,6 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-white font-label-md text-xs">
                 <span className="material-symbols-outlined text-[16px]">sync_saved_locally</span>
                 <span>Cek reliabilitas</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-white font-label-md text-xs">
-                <span className="material-symbols-outlined text-[16px]">spellcheck</span>
-                <span>Cek kalimat pertanyaan</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-white font-label-md text-xs">
-                <span className="material-symbols-outlined text-[16px]">analytics</span>
-                <span>Analisis data</span>
               </span>
             </div>
           </div>

@@ -1,15 +1,24 @@
 export type ScreenType =
   | 'beranda'
   | 'hasil-survei'
-  | 'hasil-non-survei'
   | 'langkah-berikutnya'
   | 'kalkulator-diketahui'
   | 'kalkulator-tidak-diketahui'
   | 'panduan-kuesioner'
+  | 'admin-dashboard'
   | 'login'
   | 'register';
 
 export type TransitionType = 'push' | 'push_back' | 'none';
+
+export type UserRole = 'user' | 'admin';
+
+export interface AuthUser {
+  isLoggedIn: boolean;
+  name: string;
+  email: string;
+  role: UserRole;
+}
 
 export interface Variable {
   id: string;
@@ -39,10 +48,6 @@ export interface NavigationContextType {
   setObjectives?: (objectives: string[]) => void;
   goals?: GoalItem[];
   setGoals?: (goals: GoalItem[]) => void;
-  user: {
-    isLoggedIn: boolean;
-    name: string;
-    email: string;
-  } | null;
-  setUser: (user: { isLoggedIn: boolean; name: string; email: string } | null) => void;
+  user: AuthUser | null;
+  setUser: (user: AuthUser | null) => void;
 }

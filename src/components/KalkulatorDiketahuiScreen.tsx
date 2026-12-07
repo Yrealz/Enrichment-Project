@@ -1,15 +1,25 @@
 import React, { useState } from 'react';
 import { ScreenType, TransitionType } from '../types';
+import { InstrumentQualityData } from './InstrumentQualityPage';
 import { ToolkitLayout } from './ToolkitLayout';
 
 interface KalkulatorDiketahuiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
+  instrumentQualityData?: {
+    'cek-validitas': InstrumentQualityData;
+    'cek-reliabilitas': InstrumentQualityData;
+  };
+  isAdmin?: boolean;
+  onEditAsAdmin?: () => void;
 }
 
 export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps> = ({
   navigate,
   topic,
+  instrumentQualityData,
+  isAdmin = false,
+  onEditAsAdmin,
 }) => {
   const currentTopic = topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
 
@@ -61,7 +71,12 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
   };
 
   return (
-    <ToolkitLayout initialTab="kalkulator-sampel">
+    <ToolkitLayout
+      initialTab="kalkulator-sampel"
+      instrumentQualityData={instrumentQualityData}
+      isAdmin={isAdmin}
+      onEditAsAdmin={onEditAsAdmin}
+    >
       {(onSelectTab) => (
         <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-12">
           {/* Breadcrumb */}

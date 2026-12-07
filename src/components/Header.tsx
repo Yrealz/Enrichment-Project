@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Lock, LogOut, Menu, X } from 'lucide-react';
-import { ScreenType, TransitionType } from '../types';
+import { Lock, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { AuthUser, ScreenType, TransitionType } from '../types';
 
 interface HeaderProps {
   currentScreen: ScreenType;
   navigate: (to: ScreenType, transition?: TransitionType) => void;
-  user: { isLoggedIn: boolean; name: string; email: string } | null;
+  user: AuthUser | null;
   onLogout?: () => void;
   minimal?: boolean;
 }
@@ -102,6 +102,25 @@ export const Header: React.FC<HeaderProps> = ({
               : 'Tentang survei'}
           </a>
           <a
+            href="#metode-pengumpulan-anchor"
+            data-path="panduan-metode"
+            onClick={(e) => {
+              e.preventDefault();
+              if (currentScreen !== 'beranda') {
+                handleNavClick('beranda', 'push_back');
+              } else {
+                setMobileMenuOpen(false);
+              }
+              setTimeout(() => {
+                const elem = document.getElementById('metode-pengumpulan-anchor');
+                if (elem) elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 120);
+            }}
+            className="font-label-md text-sm text-[#536161] hover:text-[#0B6E69] transition-colors cursor-pointer min-h-[44px] inline-flex items-center px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69]"
+          >
+            Panduan metode
+          </a>
+          <a
             href="#"
             data-path="cara-kerja"
             onClick={(e) => {
@@ -155,35 +174,58 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Panduan kuesioner
           </a>
-          <a
-            href="#"
-            data-path="panduan-metode"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('hasil-survei', 'push');
-            }}
-            className={`font-label-md text-sm transition-colors min-h-[44px] inline-flex items-center px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] ${
-              currentScreen === 'hasil-survei'
-                ? 'text-[#0B6E69] font-bold'
-                : 'text-[#536161] hover:text-[#0B6E69]'
-            }`}
-          >
-            Panduan metode
-          </a>
+          {user?.isLoggedIn && user.role === 'admin' && (
+            <a
+              href="#/admin"
+              data-path="admin-dashboard"
+              aria-current={currentScreen === 'admin-dashboard' ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('admin-dashboard', 'push');
+              }}
+              className={`font-label-md text-sm transition-colors min-h-[44px] inline-flex items-center gap-1.5 px-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] ${
+                currentScreen === 'admin-dashboard'
+                  ? 'bg-[#E3F2F1] text-[#0B6E69] font-bold'
+                  : 'text-[#005450] hover:bg-[#E3F2F1]/70 font-semibold'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              <span>Panel Admin</span>
+            </a>
+          )}
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
           {user?.isLoggedIn ? (
             <div className="flex items-center gap-2">
+              {user.role === 'admin' && (
+                <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-bold bg-[#0B6E69] text-white px-2.5 py-1 rounded-full">
+                  <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                  Admin
+                </span>
+              )}
               <span className="hidden sm:inline font-label-md text-xs text-[#005450] font-semibold bg-[#E3F2F1] px-3 py-1 rounded-full">
                 {user.name.split(' ')[0]}
               </span>
               <button
                 type="button"
-                onClick={() => handleNavClick('kalkulator-diketahui', 'push')}
+                onClick={() =>
+                  handleNavClick(
+                    user.role === 'admin' ? 'admin-dashboard' : 'kalkulator-diketahui',
+                    'push'
+                  )
+                }
                 className="w-10 h-10 rounded-full bg-[#005450] text-white flex items-center justify-center font-bold text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2"
-                title={`Masuk sebagai ${user.name} — Buka Toolkit survei`}
-                aria-label={`Profil ${user.name}, buka Toolkit survei`}
+                title={
+                  user.role === 'admin'
+                    ? `Masuk sebagai Admin (${user.name}) — Buka Panel Admin`
+                    : `Masuk sebagai ${user.name} — Buka Toolkit survei`
+                }
+                aria-label={
+                  user.role === 'admin'
+                    ? `Profil Admin ${user.name}, buka Panel Admin`
+                    : `Profil ${user.name}, buka Toolkit survei`
+                }
               >
                 {user.name.charAt(0).toUpperCase()}
               </button>
@@ -258,6 +300,24 @@ export const Header: React.FC<HeaderProps> = ({
             Tentang survei
           </a>
           <a
+            href="#metode-pengumpulan-anchor"
+            onClick={(e) => {
+              e.preventDefault();
+              if (currentScreen !== 'beranda') {
+                handleNavClick('beranda', 'push_back');
+              } else {
+                setMobileMenuOpen(false);
+              }
+              setTimeout(() => {
+                const elem = document.getElementById('metode-pengumpulan-anchor');
+                if (elem) elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 120);
+            }}
+            className="min-h-[44px] px-3 rounded-lg flex items-center text-sm text-[#12202B] hover:bg-[#F4F6F8]"
+          >
+            Panduan metode
+          </a>
+          <a
             href="#"
             onClick={(e) => {
               e.preventDefault();
@@ -310,20 +370,29 @@ export const Header: React.FC<HeaderProps> = ({
           >
             Panduan kuesioner
           </a>
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('hasil-survei', 'push');
-            }}
-            className={`min-h-[44px] px-3 rounded-lg flex items-center text-sm ${
-              currentScreen === 'hasil-survei'
-                ? 'bg-[#E3F2F1] text-[#0B6E69] font-bold'
-                : 'text-[#12202B] hover:bg-[#F4F6F8]'
-            }`}
-          >
-            Panduan metode
-          </a>
+          {user?.isLoggedIn && user.role === 'admin' && (
+            <a
+              href="#/admin"
+              aria-current={currentScreen === 'admin-dashboard' ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('admin-dashboard', 'push');
+              }}
+              className={`min-h-[44px] px-3 rounded-lg flex items-center justify-between text-sm ${
+                currentScreen === 'admin-dashboard'
+                  ? 'bg-[#E3F2F1] text-[#0B6E69] font-bold'
+                  : 'text-[#005450] hover:bg-[#E3F2F1]/70 font-semibold'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                <span>Panel Admin</span>
+              </span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#0B6E69] text-white">
+                Admin
+              </span>
+            </a>
+          )}
           {user?.isLoggedIn && onLogout && (
             <button
               type="button"

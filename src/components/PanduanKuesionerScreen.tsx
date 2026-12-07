@@ -27,7 +27,7 @@ import {
 
 export type PanduanTopicId = 'proses' | 'aturan' | 'cfa';
 
-interface PanduanSidebarMeta {
+export interface PanduanSidebarMeta {
   id: PanduanTopicId;
   number: number;
   title: string;
@@ -35,7 +35,7 @@ interface PanduanSidebarMeta {
   badge?: string;
 }
 
-interface Topic1Data {
+export interface Topic1Data {
   title: string;
   intro: string;
   purposesTitle: string;
@@ -50,7 +50,7 @@ interface Topic1Data {
   source: string;
 }
 
-interface Topic2Data {
+export interface Topic2Data {
   title: string;
   intro: string;
   chips: { id: string; label: string }[];
@@ -93,7 +93,7 @@ interface Topic2Data {
   source: string;
 }
 
-interface Topic3Data {
+export interface Topic3Data {
   title: string;
   badge: string;
   subtitle: string;
@@ -115,7 +115,7 @@ interface Topic3Data {
   sources: { text: string; href: string }[];
 }
 
-interface PanduanPageData {
+export interface PanduanPageData {
   breadcrumbHome: string;
   breadcrumbCurrent: string;
   pageTitle: string;
@@ -749,6 +749,9 @@ export const PANDUAN_KUESIONER_DATA: PanduanPageData = {
 
 interface PanduanKuesionerScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
+  data?: PanduanPageData;
+  isAdmin?: boolean;
+  onEditAsAdmin?: (topic: PanduanTopicId) => void;
 }
 
 const getTopicFromHash = (): PanduanTopicId => {
@@ -761,7 +764,11 @@ const getTopicFromHash = (): PanduanTopicId => {
 
 export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
   navigate,
+  data,
+  isAdmin = false,
+  onEditAsAdmin,
 }) => {
+  const content = data ?? PANDUAN_KUESIONER_DATA;
   const [activeTopic, setActiveTopic] = useState<PanduanTopicId>(getTopicFromHash);
   const shouldReduceMotion = useReducedMotion();
   const topicHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -832,14 +839,14 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
     }
   };
 
-  const activeIndex = PANDUAN_KUESIONER_DATA.topics.findIndex(
+  const activeIndex = content.topics.findIndex(
     (t) => t.id === activeTopic
   );
   const prevTopic =
-    activeIndex > 0 ? PANDUAN_KUESIONER_DATA.topics[activeIndex - 1] : null;
+    activeIndex > 0 ? content.topics[activeIndex - 1] : null;
   const nextTopic =
-    activeIndex < PANDUAN_KUESIONER_DATA.topics.length - 1
-      ? PANDUAN_KUESIONER_DATA.topics[activeIndex + 1]
+    activeIndex < content.topics.length - 1
+      ? content.topics[activeIndex + 1]
       : null;
 
   const fadeTransition = shouldReduceMotion
@@ -864,20 +871,34 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                 }}
                 className="min-h-[44px] inline-flex items-center font-medium hover:text-[#0B6E69] transition-colors motion-reduce:transition-none rounded-md px-1 -ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69]"
               >
-                {PANDUAN_KUESIONER_DATA.breadcrumbHome}
+                {content.breadcrumbHome}
               </a>
               <ChevronRight className="w-4 h-4 text-[#5B6B78]" aria-hidden="true" />
               <span className="font-semibold text-[#12202B]">
-                {PANDUAN_KUESIONER_DATA.breadcrumbCurrent}
+                {content.breadcrumbCurrent}
               </span>
             </nav>
 
-            <h1 className="font-headline-xl text-[30px] sm:text-[36px] text-[#12202B] font-extrabold tracking-tight">
-              {PANDUAN_KUESIONER_DATA.pageTitle}
-            </h1>
-            <p className="text-base sm:text-[17px] text-[#5B6B78] max-w-3xl leading-relaxed">
-              {PANDUAN_KUESIONER_DATA.pageSubtitle}
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <h1 className="font-headline-xl text-[30px] sm:text-[36px] text-[#12202B] font-extrabold tracking-tight">
+                  {content.pageTitle}
+                </h1>
+                <p className="text-base sm:text-[17px] text-[#5B6B78] max-w-3xl leading-relaxed">
+                  {content.pageSubtitle}
+                </p>
+              </div>
+              {isAdmin && onEditAsAdmin && (
+                <button
+                  type="button"
+                  onClick={() => onEditAsAdmin(activeTopic)}
+                  className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d4e3e2] border border-[#0B6E69]/30 text-[#0B6E69] text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69]"
+                >
+                  <span className="material-symbols-outlined text-[18px]">edit_note</span>
+                  <span>Edit materi ini</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Mobile Horizontal Pill Bar (< 900px) */}
@@ -885,7 +906,7 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
             aria-label="Topik Panduan Kuesioner"
             className="min-[900px]:hidden -mx-4 px-4 py-1 overflow-x-auto flex items-center gap-2.5"
           >
-            {PANDUAN_KUESIONER_DATA.topics.map((topic) => {
+            {content.topics.map((topic) => {
               const isActive = activeTopic === topic.id;
               return (
                 <button
@@ -927,11 +948,11 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
               className="hidden min-[900px]:block w-[300px] shrink-0 sticky top-24 self-start bg-white rounded-[16px] border border-[#DDE3E8] p-4 space-y-3"
             >
               <div className="px-2 pt-1 text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
-                {PANDUAN_KUESIONER_DATA.sidebarHeading}
+                {content.sidebarHeading}
               </div>
 
               <nav className="flex flex-col gap-2">
-                {PANDUAN_KUESIONER_DATA.topics.map((topic) => {
+                {content.topics.map((topic) => {
                   const isActive = activeTopic === topic.id;
                   return (
                     <button
@@ -1002,12 +1023,12 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                         tabIndex={-1}
                         className="text-[26px] sm:text-[32px] font-extrabold text-[#12202B] tracking-tight leading-tight focus:outline-none"
                       >
-                        {PANDUAN_KUESIONER_DATA.topic1.title}
+                        {content.topic1.title}
                       </h2>
 
                       <div className="bg-[#E3F2F1] border border-[#0B6E69]/20 rounded-[16px] p-5 sm:p-6">
                         <p className="text-[15px] sm:text-base text-[#12202B] leading-relaxed font-medium">
-                          {PANDUAN_KUESIONER_DATA.topic1.intro}
+                          {content.topic1.intro}
                         </p>
                       </div>
                     </header>
@@ -1015,10 +1036,10 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                     {/* Tiga tujuan kuesioner */}
                     <div className="space-y-4">
                       <h3 className="text-xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic1.purposesTitle}
+                        {content.topic1.purposesTitle}
                       </h3>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        {PANDUAN_KUESIONER_DATA.topic1.purposes.map((item, idx) => (
+                        {content.topic1.purposes.map((item, idx) => (
                           <div
                             key={idx}
                             className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-2.5 flex flex-col"
@@ -1048,21 +1069,21 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                     {/* 10 langkah mendesain kuesioner */}
                     <div className="space-y-4">
                       <h3 className="text-xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic1.stepsTitle}
+                        {content.topic1.stepsTitle}
                       </h3>
                       <AccordionStepper
                         idPrefix="topic1-step"
-                        items={PANDUAN_KUESIONER_DATA.topic1.steps}
+                        items={content.topic1.steps}
                       />
                     </div>
 
                     {/* Sumber Topic 1 */}
                     <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-1.5">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
-                        {PANDUAN_KUESIONER_DATA.topic1.sourceTitle}
+                        {content.topic1.sourceTitle}
                       </h3>
                       <p className="text-sm text-[#5B6B78] leading-relaxed">
-                        {PANDUAN_KUESIONER_DATA.topic1.source}
+                        {content.topic1.source}
                       </p>
                     </div>
                   </motion.section>
@@ -1085,18 +1106,18 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                         tabIndex={-1}
                         className="text-[26px] sm:text-[32px] font-extrabold text-[#12202B] tracking-tight leading-tight focus:outline-none"
                       >
-                        {PANDUAN_KUESIONER_DATA.topic2.title}
+                        {content.topic2.title}
                       </h2>
 
                       <div className="bg-[#E3F2F1] border border-[#0B6E69]/20 rounded-[16px] p-5 sm:p-6">
                         <p className="text-[15px] sm:text-base text-[#12202B] leading-relaxed font-medium">
-                          {PANDUAN_KUESIONER_DATA.topic2.intro}
+                          {content.topic2.intro}
                         </p>
                       </div>
 
                       {/* In-page section chips */}
                       <div className="flex flex-wrap gap-2">
-                        {PANDUAN_KUESIONER_DATA.topic2.chips.map((chip) => (
+                        {content.topic2.chips.map((chip) => (
                           <button
                             key={chip.id}
                             type="button"
@@ -1127,16 +1148,16 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                       className="space-y-6 pt-2"
                     >
                       <h3 className="text-xl sm:text-2xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic2.sectionA.title}
+                        {content.topic2.sectionA.title}
                       </h3>
 
                       {/* A1 */}
                       <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 sm:p-6 space-y-4">
                         <h4 className="text-base sm:text-lg font-bold text-[#12202B]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a1Title}
+                          {content.topic2.sectionA.a1Title}
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a1Cards.map(
+                          {content.topic2.sectionA.a1Cards.map(
                             (card, idx) => (
                               <div
                                 key={idx}
@@ -1157,31 +1178,31 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                       {/* A2 */}
                       <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 sm:p-6 space-y-4">
                         <h4 className="text-base sm:text-lg font-bold text-[#12202B]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a2Title}
+                          {content.topic2.sectionA.a2Title}
                         </h4>
                         <p className="text-[15px] text-[#12202B] leading-relaxed">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a2Text}
+                          {content.topic2.sectionA.a2Text}
                         </p>
                         <ExampleCard
                           variant="teal"
                           label="Contoh"
-                          text={PANDUAN_KUESIONER_DATA.topic2.sectionA.a2Example}
+                          text={content.topic2.sectionA.a2Example}
                         />
                       </div>
 
                       {/* A3 */}
                       <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 sm:p-6 space-y-6">
                         <h4 className="text-base sm:text-lg font-bold text-[#12202B]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3Title}
+                          {content.topic2.sectionA.a3Title}
                         </h4>
 
                         {/* Terbuka vs tertutup */}
                         <div className="space-y-3">
                           <h5 className="text-sm font-bold text-[#12202B]">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3OpenClosedTitle}
+                            {content.topic2.sectionA.a3OpenClosedTitle}
                           </h5>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3OpenClosedCards.map(
+                            {content.topic2.sectionA.a3OpenClosedCards.map(
                               (card, idx) => (
                                 <div
                                   key={idx}
@@ -1202,35 +1223,35 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                         {/* Positif vs negatif */}
                         <div className="space-y-3 pt-2 border-t border-[#DDE3E8]/70">
                           <h5 className="text-sm font-bold text-[#12202B]">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3PosNegTitle}
+                            {content.topic2.sectionA.a3PosNegTitle}
                           </h5>
                           <p className="text-sm text-[#5B6B78] leading-relaxed">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3PosNegText}
+                            {content.topic2.sectionA.a3PosNegText}
                           </p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <ExampleCard
                               variant="success"
-                              label={PANDUAN_KUESIONER_DATA.topic2.sectionA.a3PosCard.label}
-                              text={PANDUAN_KUESIONER_DATA.topic2.sectionA.a3PosCard.text}
+                              label={content.topic2.sectionA.a3PosCard.label}
+                              text={content.topic2.sectionA.a3PosCard.text}
                             />
                             <ExampleCard
                               variant="teal"
-                              label={PANDUAN_KUESIONER_DATA.topic2.sectionA.a3NegCard.label}
-                              text={PANDUAN_KUESIONER_DATA.topic2.sectionA.a3NegCard.text}
+                              label={content.topic2.sectionA.a3NegCard.label}
+                              text={content.topic2.sectionA.a3NegCard.text}
                             />
                           </div>
                           <p className="text-xs sm:text-sm text-[#5B6B78] font-medium">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3PosNegNote}
+                            {content.topic2.sectionA.a3PosNegNote}
                           </p>
                         </div>
 
                         {/* Jenis pertanyaan yang perlu dihindari */}
                         <div className="space-y-3 pt-2 border-t border-[#DDE3E8]/70">
                           <h5 className="text-sm font-bold text-[#12202B]">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3AvoidTitle}
+                            {content.topic2.sectionA.a3AvoidTitle}
                           </h5>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3AvoidCards.map(
+                            {content.topic2.sectionA.a3AvoidCards.map(
                               (avoid, idx) => (
                                 <AvoidCard key={idx} {...avoid} />
                               )
@@ -1245,7 +1266,7 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                             aria-hidden="true"
                           />
                           <p className="text-sm font-semibold text-[#12202B] leading-relaxed">
-                            {PANDUAN_KUESIONER_DATA.topic2.sectionA.a3LengthTip}
+                            {content.topic2.sectionA.a3LengthTip}
                           </p>
                         </div>
                       </div>
@@ -1253,20 +1274,20 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                       {/* A4 */}
                       <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 sm:p-6 space-y-2">
                         <h4 className="text-base sm:text-lg font-bold text-[#12202B]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a4Title}
+                          {content.topic2.sectionA.a4Title}
                         </h4>
                         <p className="text-[15px] text-[#12202B] leading-relaxed">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a4Text}
+                          {content.topic2.sectionA.a4Text}
                         </p>
                       </div>
 
                       {/* A5 */}
                       <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 sm:p-6 space-y-4">
                         <h4 className="text-base sm:text-lg font-bold text-[#12202B]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a5Title}
+                          {content.topic2.sectionA.a5Title}
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionA.a5Cards.map(
+                          {content.topic2.sectionA.a5Cards.map(
                             (card, idx) => (
                               <div
                                 key={idx}
@@ -1292,20 +1313,20 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                     >
                       <div className="space-y-1">
                         <h3 className="text-xl sm:text-2xl font-bold text-[#12202B]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionB.title}
+                          {content.topic2.sectionB.title}
                         </h3>
                         <p className="text-sm sm:text-base text-[#5B6B78]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionB.intro}
+                          {content.topic2.sectionB.intro}
                         </p>
                       </div>
 
                       <FlowStepper
-                        title={PANDUAN_KUESIONER_DATA.topic2.sectionB.flowTitle}
-                        steps={PANDUAN_KUESIONER_DATA.topic2.sectionB.flowSteps}
+                        title={content.topic2.sectionB.flowTitle}
+                        steps={content.topic2.sectionB.flowSteps}
                       />
 
                       <div className="space-y-3">
-                        {PANDUAN_KUESIONER_DATA.topic2.sectionB.principles.map(
+                        {content.topic2.sectionB.principles.map(
                           (p) => (
                             <div
                               key={p.number}
@@ -1334,14 +1355,14 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                       className="space-y-4 pt-2"
                     >
                       <h3 className="text-xl sm:text-2xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic2.sectionC.title}
+                        {content.topic2.sectionC.title}
                       </h3>
                       <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 sm:p-6 space-y-4">
                         <p className="text-sm sm:text-base font-semibold text-[#12202B]">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionC.intro}
+                          {content.topic2.sectionC.intro}
                         </p>
                         <div className="flex flex-wrap gap-2.5">
-                          {PANDUAN_KUESIONER_DATA.topic2.sectionC.chips.map(
+                          {content.topic2.sectionC.chips.map(
                             (chip, idx) => (
                               <span
                                 key={idx}
@@ -1359,10 +1380,10 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                     {/* Sumber Topic 2 */}
                     <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-1.5">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
-                        {PANDUAN_KUESIONER_DATA.topic2.sourceTitle}
+                        {content.topic2.sourceTitle}
                       </h3>
                       <p className="text-sm text-[#5B6B78] leading-relaxed">
-                        {PANDUAN_KUESIONER_DATA.topic2.source}
+                        {content.topic2.source}
                       </p>
                     </div>
                   </motion.section>
@@ -1387,32 +1408,32 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                             tabIndex={-1}
                             className="text-[26px] sm:text-[32px] font-extrabold text-[#12202B] tracking-tight leading-tight focus:outline-none"
                           >
-                            {PANDUAN_KUESIONER_DATA.topic3.title}
+                            {content.topic3.title}
                           </h2>
                           <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#E3F2F1] text-[#0B6E69] border border-[#0B6E69]/25">
-                            {PANDUAN_KUESIONER_DATA.topic3.badge}
+                            {content.topic3.badge}
                           </span>
                         </div>
                         <p className="text-sm sm:text-[15px] text-[#5B6B78]">
-                          {PANDUAN_KUESIONER_DATA.topic3.subtitle}
+                          {content.topic3.subtitle}
                         </p>
                       </div>
 
                       <div className="bg-[#E3F2F1] border border-[#0B6E69]/20 rounded-[16px] p-5 sm:p-6">
                         <p className="text-[15px] sm:text-base text-[#12202B] leading-relaxed font-medium">
-                          {PANDUAN_KUESIONER_DATA.topic3.intro}
+                          {content.topic3.intro}
                         </p>
                       </div>
 
                       <p className="text-[15px] sm:text-base text-[#12202B] leading-relaxed">
-                        {PANDUAN_KUESIONER_DATA.topic3.paragraph}
+                        {content.topic3.paragraph}
                       </p>
                     </header>
 
                     {/* Contoh model reflektif */}
                     <div className="space-y-4">
                       <h3 className="text-xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic3.diagramTitle}
+                        {content.topic3.diagramTitle}
                       </h3>
                       <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 sm:p-7 space-y-5">
                         {/* Responsive Diagram */}
@@ -1420,11 +1441,11 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                           {/* Latent Construct Oval */}
                           <div className="flex flex-col items-center gap-1.5">
                             <span className="text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
-                              {PANDUAN_KUESIONER_DATA.topic3.diagramLatentCaption}
+                              {content.topic3.diagramLatentCaption}
                             </span>
                             <div className="px-7 py-4 rounded-full bg-[#E3F2F1] border-2 border-[#0B6E69] text-center">
                               <span className="text-sm sm:text-base font-bold text-[#0B6E69]">
-                                {PANDUAN_KUESIONER_DATA.topic3.diagramLatentLabel}
+                                {content.topic3.diagramLatentLabel}
                               </span>
                             </div>
                           </div>
@@ -1509,7 +1530,7 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
 
                           {/* Indicators Row */}
                           <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            {PANDUAN_KUESIONER_DATA.topic3.diagramIndicators.map(
+                            {content.topic3.diagramIndicators.map(
                               (ind, idx) => (
                                 <div
                                   key={idx}
@@ -1523,12 +1544,12 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                             )}
                           </div>
                           <span className="mt-2.5 text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
-                            {PANDUAN_KUESIONER_DATA.topic3.diagramIndicatorsCaption}
+                            {content.topic3.diagramIndicatorsCaption}
                           </span>
                         </div>
 
                         <p className="text-sm text-[#5B6B78] leading-relaxed pt-3 border-t border-[#DDE3E8]">
-                          {PANDUAN_KUESIONER_DATA.topic3.diagramNote}
+                          {content.topic3.diagramNote}
                         </p>
                       </div>
                     </div>
@@ -1536,10 +1557,10 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                     {/* Istilah penting */}
                     <div className="space-y-4">
                       <h3 className="text-xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic3.termsTitle}
+                        {content.topic3.termsTitle}
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {PANDUAN_KUESIONER_DATA.topic3.terms.map((term, idx) => (
+                        {content.topic3.terms.map((term, idx) => (
                           <div
                             key={idx}
                             className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-2"
@@ -1564,31 +1585,31 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                     {/* Pemeriksaan yang umum dilakukan pada konstruk reflektif */}
                     <div className="space-y-4">
                       <h3 className="text-xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic3.tableTitle}
+                        {content.topic3.tableTitle}
                       </h3>
                       <ResponsiveTable
-                        groups={PANDUAN_KUESIONER_DATA.topic3.tableGroups}
+                        groups={content.topic3.tableGroups}
                       />
                     </div>
 
                     {/* Tujuh tahap proses CFA */}
                     <div className="space-y-4">
                       <h3 className="text-xl font-bold text-[#12202B]">
-                        {PANDUAN_KUESIONER_DATA.topic3.stepsTitle}
+                        {content.topic3.stepsTitle}
                       </h3>
                       <AccordionStepper
                         idPrefix="topic3-step"
-                        items={PANDUAN_KUESIONER_DATA.topic3.steps}
+                        items={content.topic3.steps}
                       />
                     </div>
 
                     {/* Sumber Topic 3 */}
                     <div className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-2.5">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
-                        {PANDUAN_KUESIONER_DATA.topic3.sourceTitle}
+                        {content.topic3.sourceTitle}
                       </h3>
                       <ol className="space-y-2 list-decimal pl-5 text-xs sm:text-sm text-[#5B6B78] leading-relaxed">
-                        {PANDUAN_KUESIONER_DATA.topic3.sources.map((src, idx) => (
+                        {content.topic3.sources.map((src, idx) => (
                           <li key={idx}>
                             <a
                               href={src.href}
@@ -1663,7 +1684,7 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
               {/* Page Footer Note */}
               <div className="pt-2 border-t border-[#DDE3E8] flex items-start gap-2 text-xs text-[#5B6B78]">
                 <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#5B6B78]" aria-hidden="true" />
-                <p className="leading-relaxed">{PANDUAN_KUESIONER_DATA.footerNote}</p>
+                <p className="leading-relaxed">{content.footerNote}</p>
               </div>
             </div>
           </div>

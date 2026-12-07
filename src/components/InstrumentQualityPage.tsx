@@ -130,11 +130,15 @@ export const INSTRUMENT_QUALITY_DATA: Record<string, InstrumentQualityData> = {
 interface InstrumentQualityPageProps {
   data: InstrumentQualityData;
   onNavigateTab: (tab: ToolkitTabId) => void;
+  isAdmin?: boolean;
+  onEditAsAdmin?: () => void;
 }
 
 export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
   data,
   onNavigateTab,
+  isAdmin = false,
+  onEditAsAdmin,
 }) => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -170,13 +174,25 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
         </nav>
 
         {/* H1 Heading (34px, extra-bold) with focus management */}
-        <h1
-          ref={h1Ref}
-          tabIndex={-1}
-          className="text-[34px] font-extrabold text-[#12202B] leading-tight mb-8 outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2 rounded-md"
-        >
-          {data.title}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+          <h1
+            ref={h1Ref}
+            tabIndex={-1}
+            className="text-[34px] font-extrabold text-[#12202B] leading-tight outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2 rounded-md"
+          >
+            {data.title}
+          </h1>
+          {isAdmin && onEditAsAdmin && (
+            <button
+              type="button"
+              onClick={onEditAsAdmin}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d4e3e2] border border-[#0B6E69]/30 text-[#0B6E69] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">edit_note</span>
+              <span>Edit materi ini</span>
+            </button>
+          )}
+        </div>
 
         {/* Main Content Area */}
         {data.sections.length === 0 && data.emptyPlaceholder ? (
