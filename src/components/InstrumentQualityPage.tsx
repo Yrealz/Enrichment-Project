@@ -1,5 +1,9 @@
 import React, { useRef, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import {
+  InstrumentCalculatorSection,
+  QuestionnaireAnalysisState,
+} from './InstrumentCalculatorSection';
 
 export type ToolkitTabId = 'kalkulator-sampel' | 'cek-validitas' | 'cek-reliabilitas';
 
@@ -132,6 +136,8 @@ interface InstrumentQualityPageProps {
   onNavigateTab: (tab: ToolkitTabId) => void;
   isAdmin?: boolean;
   onEditAsAdmin?: () => void;
+  analysisState?: QuestionnaireAnalysisState;
+  onChangeAnalysisState?: React.Dispatch<React.SetStateAction<QuestionnaireAnalysisState>>;
 }
 
 export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
@@ -139,6 +145,8 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
   onNavigateTab,
   isAdmin = false,
   onEditAsAdmin,
+  analysisState,
+  onChangeAnalysisState,
 }) => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -160,7 +168,7 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
       transition={{ duration: shouldReduceMotion ? 0.001 : 0.18 }}
       className="w-full"
     >
-      <div className="w-full max-w-[760px] mx-auto pb-16">
+      <div className="w-full max-w-[920px] mx-auto pb-16">
         {/* Breadcrumb: "Toolkit / Kualitas instrumen" */}
         <nav
           aria-label="Navigasi Jejak"
@@ -174,7 +182,7 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
         </nav>
 
         {/* H1 Heading (34px, extra-bold) with focus management */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8 max-w-[760px]">
           <h1
             ref={h1Ref}
             tabIndex={-1}
@@ -182,22 +190,40 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
           >
             {data.title}
           </h1>
-          {isAdmin && onEditAsAdmin && (
-            <button
-              type="button"
-              onClick={onEditAsAdmin}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d4e3e2] border border-[#0B6E69]/30 text-[#0B6E69] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]">edit_note</span>
-              <span>Edit materi ini</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {analysisState && (data.id === 'cek-validitas' || data.id === 'cek-reliabilitas') && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = document.getElementById('kalkulator-instrumen-anchor');
+                  target?.scrollIntoView({
+                    behavior: shouldReduceMotion ? 'auto' : 'smooth',
+                    block: 'start',
+                  });
+                }}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0B6E69] hover:bg-[#095955] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              >
+                <span className="material-symbols-outlined text-[16px]">calculate</span>
+                <span>Coba Hitung Data</span>
+              </button>
+            )}
+            {isAdmin && onEditAsAdmin && (
+              <button
+                type="button"
+                onClick={onEditAsAdmin}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d4e3e2] border border-[#0B6E69]/30 text-[#0B6E69] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">edit_note</span>
+                <span>Edit materi ini</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Main Content Area */}
         {data.sections.length === 0 && data.emptyPlaceholder ? (
           /* Empty Placeholder Muted Card */
-          <div className="bg-[#F4F6F8] border border-[#DDE3E8] rounded-2xl p-6 sm:p-8 flex items-start sm:items-center gap-4 text-[#5B6B78] mb-12 shadow-xs">
+          <div className="max-w-[760px] bg-[#F4F6F8] border border-[#DDE3E8] rounded-2xl p-6 sm:p-8 flex items-start sm:items-center gap-4 text-[#5B6B78] mb-12 shadow-xs">
             <div className="w-10 h-10 rounded-full bg-[#E3F2F1] text-[#0B6E69] flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined text-[24px]">info</span>
             </div>
@@ -207,7 +233,7 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
           </div>
         ) : (
           /* Sections List */
-          <div className="space-y-10">
+          <div className="space-y-10 max-w-[760px]">
             {data.sections.map((section) => (
               <section key={section.id} className="space-y-4">
                 {/* H2 heading with letter label (e.g. "A. Pengertian Validitas") */}
@@ -270,6 +296,18 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
             ))}
           </div>
         )}
+
+        {/* Interactive Calculator Section (below existing educational material) */}
+        {analysisState &&
+          onChangeAnalysisState &&
+          (data.id === 'cek-validitas' || data.id === 'cek-reliabilitas') && (
+            <InstrumentCalculatorSection
+              pageMode={data.id}
+              state={analysisState}
+              onChangeState={onChangeAnalysisState}
+              onNavigateTab={onNavigateTab}
+            />
+          )}
 
         {/* Bottom Navigation Cards ("Sebelumnya" / "Berikutnya") */}
         <div className="mt-14 pt-8 border-t border-[#DDE3E8]">

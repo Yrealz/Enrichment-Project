@@ -6,6 +6,10 @@ import {
   INSTRUMENT_QUALITY_DATA,
   ToolkitTabId,
 } from './InstrumentQualityPage';
+import {
+  createInitialAnalysisState,
+  QuestionnaireAnalysisState,
+} from './InstrumentCalculatorSection';
 
 export interface ToolkitLayoutProps {
   children: (onSelectTab: (tab: ToolkitTabId) => void) => React.ReactNode;
@@ -82,6 +86,9 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
     }
     return initialTab;
   });
+  const [analysisState, setAnalysisState] = useState<QuestionnaireAnalysisState>(
+    createInitialAnalysisState
+  );
   const shouldReduceMotion = useReducedMotion();
 
   // Sync state from hash on mount and hash change
@@ -202,6 +209,8 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
                 onNavigateTab={handleSelectTab}
                 isAdmin={isAdmin}
                 onEditAsAdmin={onEditAsAdmin}
+                analysisState={analysisState}
+                onChangeAnalysisState={setAnalysisState}
               />
             )}
 
@@ -212,6 +221,8 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
                 onNavigateTab={handleSelectTab}
                 isAdmin={isAdmin}
                 onEditAsAdmin={onEditAsAdmin}
+                analysisState={analysisState}
+                onChangeAnalysisState={setAnalysisState}
               />
             )}
 
