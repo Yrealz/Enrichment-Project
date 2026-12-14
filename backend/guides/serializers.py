@@ -73,6 +73,7 @@ class GuidePageSerializer(serializers.ModelSerializer):
             "page_id",
             "title",
             "subtitle",
+            "display_settings",
             "topics",
         ]
 
@@ -87,8 +88,16 @@ class GuidePageSerializer(serializers.ModelSerializer):
 
 class GuideTopicAdminSerializer(serializers.ModelSerializer):
     topic_id = serializers.IntegerField(required=False)
-    blocks = serializers.SerializerMethodField()
-    sources = serializers.SerializerMethodField()
+
+    blocks = GuideBlockSerializer(
+        many=True,
+        required=False,
+    )
+
+    sources = GuideSourceSerializer(
+        many=True,
+        required=False,
+    )
 
     class Meta:
         model = GuideTopic
@@ -122,12 +131,17 @@ class GuideTopicAdminSerializer(serializers.ModelSerializer):
 class GuidePageAdminSerializer(serializers.ModelSerializer):
     topics = GuideTopicAdminSerializer(many=True, required=False)
 
+    display_settings = serializers.JSONField(
+        required=False,
+    )
+
     class Meta:
         model = GuidePage
         fields = [
             "page_id",
             "title",
             "subtitle",
+            "display_settings",
             "is_published",
             "topics",
         ]
@@ -139,6 +153,9 @@ class GuidePageAdminSerializer(serializers.ModelSerializer):
         instance.title = validated_data.get("title", instance.title)
         instance.subtitle = validated_data.get(
             "subtitle", instance.subtitle
+        )
+        instance.display_settings = validated_data.get(
+            "display_settings", instance.display_settings
         )
         instance.is_published = validated_data.get(
             "is_published", instance.is_published

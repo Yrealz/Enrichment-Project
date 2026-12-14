@@ -391,7 +391,6 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
                 <span>Admin: {user.name}</span>
               </span>
             </div>
-
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="space-y-1.5">
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-[#12202B] tracking-tight">
@@ -463,7 +462,7 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0B6E69] hover:bg-[#005450] disabled:opacity-60 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0B6E69] hover:bg-[#005450] disabled:opacity-60 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2"
                 >
                   <Save className="w-4 h-4" aria-hidden="true" />
                   <span>{isSaving ? "Menyimpan..." : "Simpan perubahan"}</span>
@@ -519,7 +518,6 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
               );
             })}
           </nav>
-
           {/* TAB 1: BERANDA & METODE SURVEI */}
           {activeTab === 'beranda' && (
             <div className="space-y-6">
@@ -1100,6 +1098,82 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
                       className={inputClass}
                     />
                   </div>
+                  <div>
+                    <label className={labelClass}>
+                      Label breadcrumb Beranda
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.panduan.breadcrumbHome}
+                      onChange={(e) =>
+                        updateDraft((p) => ({
+                          ...p,
+                          panduan: {
+                            ...p.panduan,
+                            breadcrumbHome: e.target.value,
+                          },
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>
+                      Label breadcrumb halaman
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.panduan.breadcrumbCurrent}
+                      onChange={(e) =>
+                        updateDraft((p) => ({
+                          ...p,
+                          panduan: {
+                            ...p.panduan,
+                            breadcrumbCurrent: e.target.value,
+                          },
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>
+                      Judul sidebar
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.panduan.sidebarHeading}
+                      onChange={(e) =>
+                        updateDraft((p) => ({
+                          ...p,
+                          panduan: {
+                            ...p.panduan,
+                            sidebarHeading: e.target.value,
+                          },
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>
+                      Catatan footer
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={draft.panduan.footerNote}
+                      onChange={(e) =>
+                        updateDraft((p) => ({
+                          ...p,
+                          panduan: {
+                            ...p.panduan,
+                            footerNote: e.target.value,
+                          },
+                        }))
+                      }
+                      className={textareaClass}
+                    />
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="panduan-page-sub" className={labelClass}>
@@ -1165,7 +1239,6 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
                     className={textareaClass}
                   />
                 </div>
-
                 <div className="space-y-3 pt-2">
                   <label htmlFor="t1-purposes-title" className={labelClass}>
                     Judul sub-bagian tujuan kuesioner

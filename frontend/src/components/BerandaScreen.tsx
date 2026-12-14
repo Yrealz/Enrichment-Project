@@ -191,7 +191,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                       }}
                       className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0b6e69] hover:bg-[#005450] text-white font-label-md text-sm font-bold shadow-sm transition-all"
                     >
-                      <span>Cek Topik Penelitianmu</span>
+                      <span>Susun Variabel &amp; Kuesioner</span>
                       <span className="material-symbols-outlined text-[18px]">arrow_downward</span>
                     </a>
 
@@ -214,18 +214,18 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
               <div className="flex items-center gap-1">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d4e3e2] text-[#005450] font-label-md text-xs tracking-wider uppercase font-semibold">
                   <span className="material-symbols-outlined text-[15px]">school</span>
-                  Mengenal survey
+                  {materials?.introBadge ?? ''}
                 </span>
               </div>
 
               {/* H1 Headline */}
               <h1 className="font-headline-xl text-3xl sm:text-4xl lg:text-[40px] text-[#0f1d28] tracking-tight mt-3 mb-4 font-extrabold">
-                Apa itu survey?
+                {materials?.introTitle ?? ''}
               </h1>
 
               {/* Descriptive lead paragraph */}
               <p className="font-body-lg text-base md:text-lg text-[#536161] max-w-4xl mb-10 leading-relaxed">
-                Survey adalah metode penelitian ilmiah untuk menyusun deskripsi berbasis data guna menjawab permasalahan yang berkaitan dengan keadaan suatu populasi atau jumlah subjek yang besar.
+                {materials?.introDescription ?? ''}
               </p>
 
               {/* Side-by-side Cards: Concept & Vector Visualization */}
@@ -235,10 +235,10 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                   <div>
                     <div className="flex items-center gap-2 mb-3">
                       <span className="material-symbols-outlined text-[#005450] text-[22px]">account_tree</span>
-                      <h2 className="font-headline-sm text-lg text-[#0f1d28] font-bold">Populasi dan sample</h2>
+                      <h2 className="font-headline-sm text-lg text-[#0f1d28] font-bold">{materials?.populationTitle ?? ''}</h2>
                     </div>
                     <p className="font-body-md text-sm md:text-base text-[#536161] leading-relaxed mb-6">
-                      Sample sebagai perwakilan diambil dari populasi, lalu data dari sample tersebut digeneralisasi untuk menggambarkan keadaan seluruh populasi.
+                      {materials?.populationDescription ?? ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2.5 pt-4">
@@ -408,12 +408,12 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
               </div>
 
               {/* Sub-section Header */}
-              <div className="mt-8 mb-6">
+              <div id="metode-pengumpulan-anchor" className="mt-8 mb-6 scroll-mt-24">
                 <h2 className="font-headline-md text-2xl text-[#0f1d28] font-bold mb-1">
-                  Metode pengumpulan data survey
+                  {materials?.methodsTitle}
                 </h2>
                 <p className="font-body-md text-sm md:text-base text-[#536161]">
-                  Data survey dapat dikumpulkan dengan beberapa metode berikut. Klik salah satu metode untuk melihat keunggulan dan kelemahannya.
+                  {materials?.methodsSubtitle}
                 </p>
               </div>
 
@@ -675,7 +675,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     if (txt) txt.focus();
                   }}
                 >
-                  <span>Mulai analisis topik</span>
+                  <span>Mulai susun kuesioner</span>
                   <span className="material-symbols-outlined text-[18px]">south</span>
                 </a>
               </div>

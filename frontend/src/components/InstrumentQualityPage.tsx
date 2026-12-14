@@ -1,5 +1,8 @@
 import React, { useRef, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { InstrumentCalculatorSection } from './InstrumentCalculatorSection';
+
+import type { QuestionnaireAnalysisState } from './InstrumentCalculatorSection';
 
 export type ToolkitTabId = 'kalkulator-sampel' | 'cek-validitas' | 'cek-reliabilitas';
 
@@ -36,16 +39,22 @@ export interface InstrumentQualityData {
   };
 }
 
-
-
 interface InstrumentQualityPageProps {
   data: InstrumentQualityData;
   onNavigateTab: (tab: ToolkitTabId) => void;
+  isAdmin?: boolean;
+  onEditAsAdmin?: () => void;
+  analysisState?: QuestionnaireAnalysisState;
+  onChangeAnalysisState?: React.Dispatch<React.SetStateAction<QuestionnaireAnalysisState>>;
 }
 
 export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
   data,
   onNavigateTab,
+  isAdmin = false,
+  onEditAsAdmin,
+  analysisState,
+  onChangeAnalysisState,
 }) => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -57,7 +66,39 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
     }, 50);
     return () => clearTimeout(timer);
   }, [data.id]);
+  const isValidity = data.id === 'cek-validitas';
+  const isReliability = data.id === 'cek-reliabilitas';
+  const isCalculatorPage = isValidity || isReliability;
 
+  // Kalkulator hanya tersedia pada halaman validitas/reliabilitas
+  // dan ketika state beserta setter-nya diberikan oleh parent.
+  const canUseCalculator =
+    isCalculatorPage && Boolean(analysisState && onChangeAnalysisState);
+
+  // Jangan menganggap semua halaman non-validitas sebagai reliabilitas.
+  // Halaman kalkulator sampel tidak memiliki konfigurasi kalkulator instrumen.
+  const calculatorConfig = isValidity
+    ? {
+        title: 'Praktik Uji Validitas',
+        subtitle: 'Evaluasi ketepatan setiap butir pertanyaan dalam instrumen penelitian.',
+        description:
+          'Masukkan data jawaban responden untuk memeriksa hubungan skor setiap butir dengan skor total. Hasil pengujian membantu mengidentifikasi butir yang valid dan butir yang perlu ditinjau kembali.',
+        buttonLabel: 'Mulai Uji Validitas',
+        calculatorTitle: 'Kalkulator Uji Validitas',
+        icon: 'fact_check',
+      }
+    : isReliability
+    ? {
+        title: 'Praktik Uji Reliabilitas',
+        subtitle: 'Evaluasi konsistensi instrumen penelitian.',
+        description:
+          'Gunakan data jawaban responden yang sama untuk mengevaluasi konsistensi internal instrumen. Hasil pengujian membantu menilai apakah butir-butir pertanyaan memberikan hasil yang konsisten.',
+        buttonLabel: 'Mulai Uji Reliabilitas',
+        calculatorTitle: 'Kalkulator Uji Reliabilitas',
+        icon: 'verified',
+      }
+    : null;
+      
   return (
     <motion.article
       key={data.id}
@@ -67,7 +108,7 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
       transition={{ duration: shouldReduceMotion ? 0.001 : 0.18 }}
       className="w-full"
     >
-      <div className="w-full max-w-[760px] mx-auto pb-16">
+      <div className="w-full min-w-0 max-w-none mx-auto pb-12 sm:pb-16">
         {/* Breadcrumb: "Toolkit / Kualitas instrumen" */}
         <nav
           aria-label="Navigasi Jejak"
@@ -81,13 +122,49 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
         </nav>
 
         {/* H1 Heading (34px, extra-bold) with focus management */}
-        <h1
-          ref={h1Ref}
-          tabIndex={-1}
-          className="text-[34px] font-extrabold text-[#12202B] leading-tight mb-8 outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2 rounded-md"
-        >
-          {data.title}
-        </h1>
+        <div className="w-full min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7 sm:mb-8">
+          <h1
+            ref={h1Ref}
+            tabIndex={-1}
+            className="text-[34px] font-extrabold text-[#12202B] leading-tight outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2 rounded-md"
+          >
+            {data.title}
+          </h1>
+          <div className="w-full sm:w-auto sm:ml-auto flex flex-col min-[480px]:flex-row sm:flex-wrap items-stretch min-[480px]:items-center justify-start sm:justify-end gap-2">
+            {canUseCalculator && calculatorConfig && (
+              <button
+                type="button"
+                aria-controls="kalkulator-instrumen-anchor"
+                onClick={() => {
+                  const target = document.getElementById('kalkulator-instrumen-anchor');
+                  if (!target) return;
+
+                  target.scrollIntoView({
+                    behavior: shouldReduceMotion ? 'auto' : 'smooth',
+                    block: 'start',
+                  });
+                  target.focus({ preventScroll: true });
+                }}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0B6E69] hover:bg-[#095955] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  {calculatorConfig.icon}
+                </span>
+                <span>{calculatorConfig.buttonLabel}</span>
+              </button>
+            )}
+            {isAdmin && onEditAsAdmin && (
+              <button
+                type="button"
+                onClick={onEditAsAdmin}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d4e3e2] border border-[#0B6E69]/30 text-[#0B6E69] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">edit_note</span>
+                <span>Edit materi ini</span>
+              </button>
+            )}
+          </div>
+        </div>
 
         {/* Main Content Area */}
         {data.sections.length === 0 && data.emptyPlaceholder ? (
@@ -165,6 +242,51 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
             ))}
           </div>
         )}
+
+        {/* Intro kalkulator dibedakan berdasarkan jenis pengujian */}
+        {canUseCalculator && calculatorConfig && (
+          <section
+            className="w-full min-w-0 mt-8 sm:mt-10"
+            aria-labelledby="heading-praktik-kualitas-instrumen"
+          >
+            <div className="rounded-2xl border border-[#0B6E69]/20 bg-[#E3F2F1]/60 p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <div className="w-11 h-11 rounded-xl bg-white border border-[#0B6E69]/15 text-[#0B6E69] flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[24px]">
+                    {calculatorConfig.icon}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#0B6E69]">
+                    {calculatorConfig.subtitle}
+                  </p>
+                  <h2
+                    id="heading-praktik-kualitas-instrumen"
+                    className="mt-1 text-xl sm:text-2xl font-extrabold text-[#12202B]"
+                  >
+                    {calculatorConfig.title}
+                  </h2>
+                  <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[#40515E]">
+                    {calculatorConfig.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Kalkulator interaktif: state tetap dikelola oleh parent/ToolkitLayout */}
+        {canUseCalculator &&
+          calculatorConfig &&
+          analysisState &&
+          onChangeAnalysisState && (
+            <InstrumentCalculatorSection
+              pageMode={data.id as 'cek-validitas' | 'cek-reliabilitas'}
+              state={analysisState}
+              onChangeState={onChangeAnalysisState}
+              onNavigateTab={onNavigateTab}
+            />
+          )}
 
         {/* Bottom Navigation Cards ("Sebelumnya" / "Berikutnya") */}
         <div className="mt-14 pt-8 border-t border-[#DDE3E8]">

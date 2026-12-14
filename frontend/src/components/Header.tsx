@@ -98,8 +98,8 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             {currentScreen === 'kalkulator-diketahui' || currentScreen === 'kalkulator-tidak-diketahui'
-              ? 'Tentang survey'
-              : 'Tentang survei'}
+              ? 'Tentang Survei'
+              : 'Tentang Survei'}
           </a>
           <a
             href="#metode-pengumpulan-anchor"
@@ -113,12 +113,12 @@ export const Header: React.FC<HeaderProps> = ({
               }
               setTimeout(() => {
                 const elem = document.getElementById('metode-pengumpulan-anchor');
-                if (elem) elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }, 120);
+                if (elem) elem.scrollIntoView({ behavior: 'smooth', block: 'start'});
+              }, 100);
             }}
             className="font-label-md text-sm text-[#536161] hover:text-[#0B6E69] transition-colors cursor-pointer min-h-[44px] inline-flex items-center px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69]"
           >
-            Panduan metode
+            Panduan Metode
           </a>
           <a
             href="#"
@@ -137,7 +137,7 @@ export const Header: React.FC<HeaderProps> = ({
             }}
             className="font-label-md text-sm text-[#536161] hover:text-[#0B6E69] transition-colors cursor-pointer min-h-[44px] inline-flex items-center px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69]"
           >
-            Cara kerja
+            Cara Kerja
           </a>
           <a
             href="#"
@@ -153,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'text-[#536161] hover:text-[#0B6E69]'
             }`}
           >
-            <span>Toolkit survei</span>
+            <span>Toolkit Survei</span>
             {!user?.isLoggedIn && (
               <Lock className="w-3.5 h-3.5 text-[#5B6B78]" aria-hidden="true" />
             )}
@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'text-[#536161] hover:text-[#0B6E69]'
             }`}
           >
-            Panduan kuesioner
+            Panduan Kuesioner
           </a>
           {user?.isLoggedIn && user.role === 'admin' && (
             <a

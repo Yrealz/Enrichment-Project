@@ -1,3 +1,5 @@
+import { StringList } from "@google/genai";
+
 export type PanduanTopicId = 'proses' | 'aturan' | 'cfa';
 
 export interface GuideBlock {
@@ -33,6 +35,16 @@ export interface GuidePageResponse {
   page_id?: number;
   title: string;
   subtitle: string;
+
+  display_settings: GuideDisplaySettings;
+
   is_published?: boolean;
   topics: GuideTopic[];
+}
+
+export interface GuideDisplaySettings {
+  breadcrumbHome: string;
+  breadcrumbCurrent: string;
+  sidebarHeading: string;
+  footerNote: string;
 }

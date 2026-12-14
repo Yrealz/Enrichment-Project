@@ -5,6 +5,11 @@ import {
   ToolkitTabId,
 } from './InstrumentQualityPage';
 
+import {
+  createInitialAnalysisState,
+  QuestionnaireAnalysisState,
+} from './InstrumentCalculatorSection';
+
 import { ResearchMaterialsData } from '../data/researchMaterials';
 
 export interface ToolkitLayoutProps {
@@ -74,6 +79,10 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
     }
     return initialTab;
   });
+  const [analysisState, setAnalysisState] =
+    useState<QuestionnaireAnalysisState>(
+      createInitialAnalysisState
+  );
   const shouldReduceMotion = useReducedMotion();
 
   // Sync state from hash on mount and hash change
@@ -112,7 +121,7 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
   return (
     <div className="w-full bg-[#F4F6F8] text-[#12202B] min-h-screen flex flex-col font-sans">
       {/* Container below header */}
-      <div className="pt-16 flex-1 flex flex-col min-[900px]:flex-row">
+      <div className="pt-[72px] flex-1 flex flex-col min-[900px]:flex-row">
         {/* Mobile Horizontal Pill Bar (< 900px) */}
         <nav
           aria-label="Pilihan Alat Toolkit"
@@ -147,7 +156,7 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
         {/* Desktop Left Sidebar (>= 900px, 280px wide) */}
         <aside
           aria-label="Navigasi Menu Toolkit"
-          className="w-[280px] shrink-0 bg-white border-r border-[#DDE3E8] py-6 px-4 hidden min-[900px]:block min-h-[calc(100vh-4rem)] sticky top-16 self-start"
+          className="hidden min-[900px]:block fixed top-[72px] left-0 bottom-0 w-[280px] bg-white border-r border-[#DDE3E8] py-6 px-4 overflow-y-auto z-20"
         >
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.title} className="mb-7 last:mb-2">
@@ -185,13 +194,15 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
         </aside>
 
         {/* Main Content Area (Swaps ONLY this area) */}
-        <main className="flex-1 bg-[#F4F6F8] p-4 md:p-8 min-w-0">
+        <main className="w-full min-w-0 flex-1 min-[900px]:ml-[280px] bg-[#F4F6F8] p-4 sm:p-5 lg:p-8">
           <AnimatePresence mode="wait">
             {activeTab === 'cek-validitas' && (
               <InstrumentQualityPage
                 key="cek-validitas"
                 data={instrumentQuality['cek-validitas']}
                 onNavigateTab={handleSelectTab}
+                analysisState={analysisState}
+                onChangeAnalysisState={setAnalysisState}
               />
             )}
 
@@ -200,6 +211,8 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
                 key="cek-reliabilitas"
                 data={instrumentQuality['cek-reliabilitas']}
                 onNavigateTab={handleSelectTab}
+                analysisState={analysisState}
+                onChangeAnalysisState={setAnalysisState}
               />
             )}
 

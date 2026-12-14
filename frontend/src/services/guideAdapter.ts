@@ -69,6 +69,22 @@ export function guideToLegacyData(
     pageTitle: guide.title || fallback.pageTitle,
     pageSubtitle: guide.subtitle || fallback.pageSubtitle,
 
+    breadcrumbHome:
+      guide.display_settings?.breadcrumbHome ??
+      fallback.breadcrumbHome,
+
+    breadcrumbCurrent:
+      guide.display_settings?.breadcrumbCurrent ??
+      fallback.breadcrumbCurrent,
+
+    sidebarHeading:
+      guide.display_settings?.sidebarHeading ??
+      fallback.sidebarHeading,
+
+    footerNote:
+      guide.display_settings?.footerNote ??
+      fallback.footerNote,
+
     topics: fallback.topics.map((item) => {
       const topic = guide.topics.find(
         (candidate) => candidate.slug === item.id
@@ -88,17 +104,17 @@ export function guideToLegacyData(
     topic1: {
       ...fallback.topic1,
       ...prosesContent,
-      source:
-        prosesSources.map((source) => source.text).join('\n') ||
-        fallback.topic1.source,
+      source: prosesSources
+        .map((source) => source.text)
+        .join('\n'),
     } as PanduanPageData['topic1'],
 
     topic2: {
       ...fallback.topic2,
       ...aturanContent,
-      source:
-        aturanSources.map((source) => source.text).join('\n') ||
-        fallback.topic2.source,
+      source: aturanSources
+        .map((source) => source.text)
+        .join('\n'),
     } as PanduanPageData['topic2'],
 
     topic3: {
@@ -137,7 +153,7 @@ function updateTopicBlocks(
       title: content.title,
       content: { ...content },
       position: 0,
-      is_published: false,
+      is_published: true,
     } as GuideBlock);
   }
 
@@ -219,6 +235,13 @@ export function legacyDataToGuide(
             originalTopic.sources,
             edited.source
           ),
+
+          display_settings: {
+            breadcrumbHome: data.breadcrumbHome,
+            breadcrumbCurrent: data.breadcrumbCurrent,
+            sidebarHeading: data.sidebarHeading,
+            footerNote: data.footerNote,
+          }
         };
       }
 

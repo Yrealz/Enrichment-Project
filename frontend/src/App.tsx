@@ -847,7 +847,8 @@ export default function App() {
             )}
 
             {effectiveScreen === 'kalkulator-diketahui' &&
-              user?.isLoggedIn && (
+              user?.isLoggedIn && 
+              materials && (
                 <KalkulatorDiketahuiScreen
                   navigate={navigate}
                   topic={topic}
@@ -856,7 +857,8 @@ export default function App() {
               )}
 
             {effectiveScreen === 'kalkulator-tidak-diketahui' &&
-              user?.isLoggedIn && (
+              user?.isLoggedIn && 
+              materials && (
                 <KalkulatorTidakDiketahuiScreen
                   navigate={navigate}
                   topic={topic}

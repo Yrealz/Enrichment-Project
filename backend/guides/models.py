@@ -6,6 +6,12 @@ class GuidePage(models.Model):
     page_id = models.BigAutoField(primary_key=True)
     title = models.CharField(max_length=200)
     subtitle = models.TextField(blank=True)
+
+    display_settings = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+    
     is_published = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)

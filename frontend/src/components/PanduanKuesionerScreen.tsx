@@ -322,16 +322,22 @@ export const PanduanKuesionerScreen: React.FC<
   }
 
   const pageData: PanduanPageData = {
-    breadcrumbHome: 'Beranda',
-    breadcrumbCurrent: 'Panduan kuesioner',
+    breadcrumbHome:
+      guideData.display_settings?.breadcrumbHome ?? 'Beranda',
+
+    breadcrumbCurrent:
+      guideData.display_settings?.breadcrumbCurrent ??
+      'Panduan kuesioner',
 
     pageTitle: guideData.title,
     pageSubtitle: guideData.subtitle,
 
-    sidebarHeading: 'TOPIK PANDUAN',
+    sidebarHeading:
+      guideData.display_settings?.sidebarHeading ??
+      'TOPIK PANDUAN',
 
     footerNote:
-      'Rangkuman ini disusun dari buku dan artikel pada bagian Sumber. Untuk keperluan akademik, rujuk sumber aslinya.',
+      guideData.display_settings?.footerNote ?? '',
 
     topics: guideData.topics.map((topic) => ({
       id: topic.slug,
@@ -386,24 +392,32 @@ export const PanduanKuesionerScreen: React.FC<
               >
                 {pageData.breadcrumbHome}
               </a>
-
-              <ChevronRight
-                className="w-4 h-4 text-[#5B6B78]"
-                aria-hidden="true"
-              />
-
+              <ChevronRight className="w-4 h-4 text-[#5B6B78]" aria-hidden="true"/>
               <span className="font-semibold text-[#12202B]">
                 {pageData.breadcrumbCurrent}
               </span>
             </nav>
 
-            <h1 className="font-headline-xl text-[30px] sm:text-[36px] text-[#12202B] font-extrabold tracking-tight">
-              {pageData.pageTitle}
-            </h1>
-
-            <p className="text-base sm:text-[17px] text-[#5B6B78] max-w-3xl leading-relaxed">
-              {pageData.pageSubtitle}
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <h1 className="font-headline-xl text-[30px] sm:text-[36px] text-[#12202B] font-extrabold tracking-tight">
+                  {pageData.pageTitle}
+                </h1>
+                <p className="text-base sm:text-[17px] text-[#5B6B78] max-w-3xl leading-relaxed">
+                  {pageData.pageSubtitle}
+                </p>
+              </div>
+              {user?.role === 'admin' && (
+                <button
+                  type="button"
+                  onClick={() => navigate('admin-dashboard')}
+                  className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d4e3e2] border border-[#0B6E69]/30 text-[#0B6E69] text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69]"
+                >
+                  <span className="material-symbols-outlined text-[18px]">edit_note</span>
+                  <span>Buka panel admin</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Mobile Horizontal Pill Bar */}
@@ -463,7 +477,7 @@ export const PanduanKuesionerScreen: React.FC<
               <nav className="flex flex-col gap-2">
                 {pageData.topics.map((topic) => {
                   const isActive = activeTopic === topic.id;
-
+                  
                   return (
                     <button
                       key={topic.id}
