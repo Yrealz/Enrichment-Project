@@ -13,8 +13,49 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { AuthUser, ScreenType, TransitionType } from '../types';
-import { ResearchMaterialsData } from '../data/researchMaterials';
+import { initialGuideData } from '../data/initialGuideData';
+
+import type { AuthUser, ScreenType, TransitionType } from '../types/index';
+import type { ResearchMaterialsData } from '../data/researchMaterials';
+import type { GuidePageResponse } from '../types/panduan.types';
+import type { PanduanPageData } from '../types/panduanPage.types';
+import { guideToLegacyData } from '../services/guideAdapter';
+
+
+function getApiErrorMessage(error: unknown): string {
+  const apiError = error as {
+    response?: {
+      status?: number;
+      data?: unknown;
+    };
+    message?: string;
+  };
+
+  const status = apiError.response?.status;
+  const responseData = apiError.response?.data;
+
+  if (responseData && typeof responseData === "object") {
+    const data = responseData as Record<string, unknown>;
+
+    if (typeof data.detail === "string") {
+      return `HTTP ${status}: ${data.detail}`;
+    }
+
+    if (data.non_field_errors) {
+      return `HTTP ${status}: ${JSON.stringify(
+        data.non_field_errors
+      )}`;
+    }
+
+    return `HTTP ${status}: ${JSON.stringify(data)}`;
+  }
+
+  if (typeof responseData === "string") {
+    return `HTTP ${status}: ${responseData}`;
+  }
+
+  return apiError.message || "Terjadi kesalahan yang tidak diketahui.";
+}
 
 export type AdminEditorTab =
   | 'beranda'
@@ -23,13 +64,26 @@ export type AdminEditorTab =
   | 'panduan-aturan'
   | 'panduan-cfa';
 
-interface AdminDashboardScreenProps {
-  navigate: (to: ScreenType, transition?: TransitionType) => void;
-  user: AuthUser | null;
+type AdminDashboardDraft = ResearchMaterialsData & {
+  panduan: PanduanPageData;
+};
+
+export interface AdminDashboardScreenProps {
   materials: ResearchMaterialsData;
-  onSaveMaterials: (next: ResearchMaterialsData) => void;
-  onResetMaterials: () => ResearchMaterialsData;
+  guide: GuidePageResponse | null;
+
+  guideLoading: boolean;
+  guideError: string | null;
+
+  onSaveMaterials: (data: ResearchMaterialsData) => Promise<void>;
+  onResetMaterials: () => ResearchMaterialsData | Promise<ResearchMaterialsData>;
+
+  onSaveGuide: (data: PanduanPageData) => Promise<void>;
+  onResetGuide: () => PanduanPageData | Promise<PanduanPageData>;
+
   initialTab?: AdminEditorTab;
+  navigate: (screen: ScreenType, transition?: TransitionType) => void;
+  user: AuthUser | null;
 }
 
 const TAB_OPTIONS: { id: AdminEditorTab; label: string; shortLabel: string }[] = [
@@ -45,34 +99,45 @@ function cloneData<T>(value: T): T {
 }
 
 export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
-  navigate,
-  user,
+  
   materials,
+  guide,
+  guideLoading,
+  guideError,
   onSaveMaterials,
   onResetMaterials,
+  onSaveGuide,
+  onResetGuide,
+  navigate,
+  user,
   initialTab = 'beranda',
 }) => {
   const [activeTab, setActiveTab] = useState<AdminEditorTab>(initialTab);
   const [activeQualityKey, setActiveQualityKey] = useState<'cek-validitas' | 'cek-reliabilitas'>(
     'cek-validitas'
   );
-  const [draft, setDraft] = useState<ResearchMaterialsData>(() => cloneData(materials));
+  const [draft, setDraft] = useState<AdminDashboardDraft | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [openStepIndex, setOpenStepIndex] = useState<number | null>(0);
   const [openCfaStepIndex, setOpenCfaStepIndex] = useState<number | null>(0);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
+    if (!guide || guideLoading) return;
 
-  useEffect(() => {
-    if (!isDirty) {
-      setDraft(cloneData(materials));
-    }
-  }, [materials, isDirty]);
+    const panduanData = guideToLegacyData(
+      guide,
+      initialGuideData
+    );
+
+    setDraft({
+      ...cloneData(materials),
+      panduan: cloneData(panduanData),
+    });
+  }, [materials, guide, guideLoading]);
 
   // Strict Role Guard: only authenticated users with role === 'admin' can access the editor
   if (!user?.isLoggedIn || user.role !== 'admin') {
@@ -118,42 +183,149 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
     );
   }
 
-  const updateDraft = (updater: (prev: ResearchMaterialsData) => ResearchMaterialsData) => {
-    setDraft((prev) => updater(prev));
+  if (guideError) {
+    return (
+      <div className="w-full min-h-[calc(100vh-145px)] flex items-center justify-center bg-[#F4F6F8]">
+        <div className="max-w-md p-6 bg-white rounded-2xl border border-[#DDE3E8] text-center space-y-3">
+          <AlertTriangle className="w-8 h-8 mx-auto text-[#8A3B12]" />
+
+          <h2 className="font-bold text-[#12202B]">
+            Gagal memuat Panduan Kuesioner
+          </h2>
+
+          <p className="text-sm text-[#5B6B78]">
+            {guideError}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (guideLoading || !draft) {
+    return (
+      <div className="w-full min-h-[calc(100vh-145px)] flex items-center justify-center bg-[#F4F6F8]">
+        <p className="text-sm font-medium text-[#5B6B78]">
+          Memuat materi Dashboard...
+        </p>
+      </div>
+    );
+  }
+
+  const updateDraft = (
+    updater: (prev: AdminDashboardDraft) => AdminDashboardDraft
+  ) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      return updater(prev);
+    });
+
     setIsDirty(true);
     setSaveMessage(null);
     setValidationError(null);
   };
 
-  const handleSave = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setValidationError(null);
+  const handleSave = async (e?: React.FormEvent<HTMLFormElement>) => {
+    e?.preventDefault();
 
-    if (!draft.beranda.introTitle.trim() || !draft.panduan.pageTitle.trim()) {
-      setValidationError('Judul utama Beranda dan Judul Panduan Kuesioner tidak boleh kosong.');
+    if (!draft) return;
+
+    setValidationError(null);
+    setSaveMessage(null);
+
+    if (!draft.beranda.introTitle.trim()) {
+      setValidationError('Judul utama Beranda tidak boleh kosong.');
       return;
     }
 
-    onSaveMaterials(draft);
-    setIsDirty(false);
-    setConfirmReset(false);
-    setSaveMessage('Perubahan materi berhasil disimpan dan langsung aktif di aplikasi.');
+    if (!draft.panduan.pageTitle.trim()) {
+      setValidationError('Judul Panduan Kuesioner tidak boleh kosong.');
+      return;
+    }
+
+    let currentStage = "Menyimpan Beranda dan Instrumen";
+
+    try {
+      setIsSaving(true);
+
+      const researchPayload: ResearchMaterialsData = {
+        beranda: cloneData(draft.beranda),
+        instrumentQuality: cloneData(draft.instrumentQuality),
+        updatedAt: draft.updatedAt,
+      };
+
+      const guidePayload: PanduanPageData = cloneData(draft.panduan);
+      
+      currentStage = "Menyimpan Beranda dan Instrumen";
+      await onSaveMaterials(researchPayload);
+
+      currentStage = "Menyimpan Panduan Kuesioner";
+      await onSaveGuide(guidePayload);
+
+      setIsDirty(false);
+      setConfirmReset(false);
+
+      setSaveMessage(
+        'Perubahan Beranda, Instrumen, dan Panduan berhasil disimpan ke database.'
+      );
+    } catch (error) {
+      console.error('Gagal menyimpan materi:', error);
+
+      setValidationError(
+        'Gagal menyimpan materi. Periksa koneksi API dan coba kembali.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDiscard = () => {
-    setDraft(cloneData(materials));
+    if (!guide) return;
+
+    const panduanData = guideToLegacyData(
+      guide,
+      initialGuideData
+    );
+
+    setDraft({
+      ...cloneData(materials),
+      panduan: cloneData(panduanData),
+    });
+
     setIsDirty(false);
     setValidationError(null);
     setSaveMessage('Perubahan yang belum disimpan dibatalkan.');
   };
 
-  const handleResetToDefault = () => {
-    const defaults = onResetMaterials();
-    setDraft(cloneData(defaults));
-    setIsDirty(false);
-    setConfirmReset(false);
-    setValidationError(null);
-    setSaveMessage('Semua materi riset berhasil dikembalikan ke isi bawaan.');
+  const handleResetToDefault = async () => {
+    try {
+      setIsSaving(true);
+      setValidationError(null);
+
+      const [researchDefaults, guideDefaults] = await Promise.all([
+        onResetMaterials(),
+        onResetGuide(),
+      ]);
+
+      setDraft({
+        ...cloneData(researchDefaults),
+        panduan: cloneData(guideDefaults),
+      });
+
+      setIsDirty(false);
+      setConfirmReset(false);
+
+      setSaveMessage(
+        'Beranda, Instrumen, dan Panduan berhasil dikembalikan ke materi bawaan.'
+      );
+    } catch (error) {
+      console.error('Gagal mereset materi:', error);
+
+      setValidationError(
+        'Gagal mengembalikan materi bawaan. Periksa koneksi API dan coba kembali.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handlePreviewTarget = () => {
@@ -262,6 +434,7 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
                     <span className="text-xs font-semibold text-[#8A3B12]">Reset semua materi?</span>
                     <button
                       type="button"
+                      disabled={isSaving}
                       onClick={handleResetToDefault}
                       className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#8A3B12] text-white text-xs font-bold cursor-pointer"
                     >
@@ -289,10 +462,11 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({
 
                 <button
                   type="submit"
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0B6E69] hover:bg-[#005450] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2"
+                  disabled={isSaving}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0B6E69] hover:bg-[#005450] disabled:opacity-60 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
                 >
                   <Save className="w-4 h-4" aria-hidden="true" />
-                  <span>Simpan perubahan</span>
+                  <span>{isSaving ? "Menyimpan..." : "Simpan perubahan"}</span>
                 </button>
               </div>
             </div>

@@ -1,81 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScreenType, TransitionType } from '../types';
-
-export interface CollectionMethod {
-  id: string;
-  title: string;
-  icon: string;
-  summary: string;
-  keunggulan: string[];
-  kelemahan: string[];
-}
-
-export const COLLECTION_METHODS: CollectionMethod[] = [
-  {
-    id: 'telephone-interviews',
-    title: 'Telephone interviews',
-    icon: 'call',
-    summary: 'Wawancara dengan responden melalui telepon.',
-    keunggulan: [
-      'Menjangkau banyak orang di berbagai wilayah geografis dengan cepat (mencakup sebagian besar populasi)',
-      'Didukung teknologi modern seperti CATI dan IVR',
-    ],
-    kelemahan: [
-      'Biaya cukup tinggi',
-      'Durasi wawancara terbatas',
-      'Berisiko mengganggu waktu responden',
-      'Mengurangi anonimitas',
-      'Rentan terhadap bias pewawancara',
-      'Sulit menggunakan pertanyaan terbuka atau alat bantu visual',
-    ],
-  },
-  {
-    id: 'personal-interviews',
-    title: 'Personal interviews',
-    icon: 'forum',
-    summary: 'Wawancara langsung secara tatap muka.',
-    keunggulan: [
-      'Memiliki tingkat respons tertinggi',
-      'Memungkinkan penggunaan kuesioner yang paling panjang dan kompleks',
-      'Didukung oleh pewawancara terlatih yang dapat mengajukan pertanyaan mendalam',
-    ],
-    kelemahan: [
-      'Membutuhkan biaya yang sangat tinggi untuk pelatihan, perjalanan, pengawasan, dan tenaga personalia',
-    ],
-  },
-  {
-    id: 'mail-interviews',
-    title: 'Mail interviews',
-    icon: 'mail',
-    summary: 'Kuesioner dikirim dan dikembalikan melalui surat.',
-    keunggulan: [
-      'Biaya relatif rendah',
-      'Dapat mencakup wilayah geografis yang luas',
-      'Efektif jika responden memiliki tingkat pendidikan tinggi dan minat yang kuat terhadap topik',
-    ],
-    kelemahan: [
-      'Tingkat respons (response rate) cenderung rendah karena banyak kuesioner tidak dikembalikan',
-      'Pengiriman surat pengingat untuk mengatasinya memerlukan tambahan waktu dan biaya',
-    ],
-  },
-  {
-    id: 'electronic-surveys',
-    title: 'Electronic surveys',
-    icon: 'language',
-    summary: 'Kuesioner diisi secara elektronik, misalnya lewat internet.',
-    keunggulan: [
-      'Proses cepat',
-      'Biaya rendah',
-      'Desain fleksibel yang mendukung elemen multimedia (audio/video)',
-      'Interaktif (dapat menyesuaikan alur pertanyaan berdasarkan jawaban sebelumnya)',
-    ],
-    kelemahan: [
-      'Rentan terhadap penurunan kualitas jawaban (respon asal-asalan)',
-      'Menghadapi tantangan terkait masalah cakupan, privasi, verifikasi, dan desain',
-    ],
-  },
-];
+import { BerandaMateriData, CollectionMethod } from '../data/researchMaterials';
 
 interface BerandaScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
@@ -85,6 +11,7 @@ interface BerandaScreenProps {
   setObjectives?: (objs: string[]) => void;
   isLoggedIn?: boolean;
   onOpenToolkit?: (hash: string) => void;
+  materials?: BerandaMateriData;
 }
 
 export const BerandaScreen: React.FC<BerandaScreenProps> = ({
@@ -95,6 +22,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
   setObjectives,
   isLoggedIn = false,
   onOpenToolkit,
+  materials,
 }) => {
   const defaultObjectives = [
     'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
@@ -127,8 +55,12 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
       return prev.filter((_, i) => i !== index);
     });
   };
+  
+  const methods = materials?.collectionMethods ?? [];
 
-  const selectedMethod = COLLECTION_METHODS.find((m) => m.id === selectedMethodId) || null;
+  const isMaterialsAvailable = methods.length > 0;
+
+  const selectedMethod = methods.find((method) => method.id === selectedMethodId) || null;
 
   const sampleTopics = [
     {
@@ -487,7 +419,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
 
               {/* MOBILE ACCORDION VIEW (< sm) */}
               <div className="flex flex-col gap-3.5 sm:hidden mb-10">
-                {COLLECTION_METHODS.map((method) => {
+                {methods.map((method) => {
                   const isSelected = selectedMethodId === method.id;
                   return (
                     <div key={method.id} className="flex flex-col">
@@ -595,7 +527,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
               <div className="hidden sm:block mb-10">
                 {/* 4 Interactive Method Cards Row */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-5">
-                  {COLLECTION_METHODS.map((method) => {
+                  {methods.map((method) => {
                     const isSelected = selectedMethodId === method.id;
                     return (
                       <button

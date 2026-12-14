@@ -153,3 +153,14 @@ class GuideSource(models.Model):
 
     def __str__(self):
         return self.text[:80]
+
+class ResearchMaterials(models.Model):
+    data = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "research_materials"
+
+    def __str__(self):
+        return "Materi SurveiKit"
+    

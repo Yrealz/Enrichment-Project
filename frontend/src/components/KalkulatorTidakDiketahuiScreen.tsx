@@ -2,14 +2,19 @@ import React, { useState } from 'react';
 import { ScreenType, TransitionType } from '../types';
 import { ToolkitLayout } from './ToolkitLayout';
 
+import type { ResearchMaterialsData } from '../data/researchMaterials';
+
 interface KalkulatorTidakDiketahuiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
+
+  instrumentQuality: ResearchMaterialsData['instrumentQuality'];
 }
 
 export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiScreenProps> = ({
   navigate,
   topic,
+  instrumentQuality,
 }) => {
   const currentTopic = topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
 
@@ -46,7 +51,9 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
   };
 
   return (
-    <ToolkitLayout initialTab="kalkulator-sampel">
+    <ToolkitLayout 
+      initialTab="kalkulator-sampel"
+      instrumentQuality={instrumentQuality}>
       {(onSelectTab) => (
         <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-12">
           {/* Breadcrumb */}

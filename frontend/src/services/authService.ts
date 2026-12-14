@@ -4,6 +4,7 @@ export interface RegisterPayload {
   full_name: string;
   email: string;
   password: string;
+  role: "user" | "admin";
 }
 
 export interface RegisterResponse {
@@ -12,12 +13,12 @@ export interface RegisterResponse {
   email: string;
 }
 
-
+// Registrasi Akun
 export const registerUser = async (
   data: RegisterPayload
 ): Promise<RegisterResponse> => {
   const response = await api.post<RegisterResponse>(
-    "register/",
+    "accounts/register/",
     data
   );
 
@@ -34,11 +35,20 @@ export interface LoginResponse {
   refresh: string;
 }
 
+export interface UserProfile {
+  user_id: number;
+  full_name: string;
+  email: string;
+  role: "user" | "admin";
+  is_active: boolean;
+}
+
+// Login Akun
 export const loginUser = async (
   data: LoginPayload
 ): Promise<LoginResponse> => {
   const response = await api.post<LoginResponse>(
-    "login/",
+    "accounts/login/",
     data
   );
 
@@ -55,17 +65,10 @@ export const loginUser = async (
   return response.data;
 };
 
-export interface UserProfile {
-  user_id: number;
-  full_name: string;
-  email: string;
-  role: "user" | "admin";
-  is_active: boolean;
-}
-
+// Profil Akun
 export const getUserProfile = async (): Promise<UserProfile> => {
   const response = await api.get<UserProfile>(
-    "profile/"
+    "accounts/profile/"
   );
 
   return response.data;

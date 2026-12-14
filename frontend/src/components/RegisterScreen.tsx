@@ -160,21 +160,23 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
               {/* Trust Badge */}
               <div className="flex items-center justify-between mb-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d4e3e2]/60 text-[#005450] font-label-sm text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d4e3e2] text-[#005450] font-label-sm text-xs font-semibold">
                   <span className="material-symbols-outlined text-[13px]">school</span>
-                  Portal Peneliti &amp; Mahasiswa
+                  Portal Mahasiswa &amp; Peneliti
                 </span>
-                <span className="font-code-sm text-xs text-[#536161] tracking-tight">v2.4.0</span>
+
               </div>
 
               {/* Title & Subtitle */}
-              <h1 className="font-headline-md text-xl sm:text-2xl text-[#0f1d28] tracking-tight font-extrabold mt-1">
-                Selamat datang di SurveiKit
-              </h1>
+              <div className="flex flex-col items-start mb-6">
+                <h1 className="font-headline-lg-mobile text-2xl text-[#0f1d28] tracking-tight font-extrabold text-left">
+                  Selamat datang di SurveiKit
+                </h1>
 
-              <p className="font-body-md text-xs sm:text-sm text-[#536161] mt-1 mb-6">
-                Masuk atau buat akun untuk mengakses Toolkit survei.
-              </p>
+                <p className="font-body-md text-xs sm:text-sm text-[#536161] mt-1 text-left">
+                  Masuk atau buat akun untuk mengakses Toolkit survei.
+                </p>
+              </div>
 
               {/* Segmented Control Tab Switcher */}
               <div aria-label="Opsi autentikasi" className="w-full bg-[#ecf4ff] p-1 rounded-xl flex items-center gap-1 select-none border border-[#DDE3E8]/50" role="tablist">
@@ -184,8 +186,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                   aria-selected="false"
                   id="tab-masuk"
                   onClick={() => navigate('login', 'none')}
-                  className="flex-1 h-9 rounded-lg flex items-center justify-center font-label-md text-xs sm:text-sm text-[#536161] hover:text-[#0f1d28] transition-all duration-150 cursor-pointer font-medium"
+                  className="flex-1 h-9 rounded-lg flex items-center justify-center font-label-md text-xs sm:text-sm text-[#536161] hover:text-[#0f1d28] transition-all duration-150 cursor-pointer gap-1.5 font-medium"
                 >
+                <span className="material-symbols-outlined text-[16px]">
+                  lock
+                </span>
                   Masuk
                 </button>
 
@@ -194,8 +199,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                   role="tab"
                   aria-selected="true"
                   id="tab-daftar"
-                  className="flex-1 h-9 rounded-lg bg-white text-[#005450] font-label-md text-xs sm:text-sm font-bold shadow-[0_1px_3px_rgba(15,29,40,0.08)] flex items-center justify-center transition-all duration-150 cursor-default"
+                  className="flex-1 py-2 text-center rounded-lg font-label-md text-xs sm:text-sm transition-all duration-200 bg-white text-[#005450] shadow-sm font-bold flex items-center justify-center gap-1.5 cursor-default"
                 >
+                <span className="material-symbols-outlined text-[16px]">
+                  person_add
+                </span>
                   Daftar
                 </button>
               </div>

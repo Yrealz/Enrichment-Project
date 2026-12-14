@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   loginUser,
   getUserProfile,
+  logoutUser
 } from '../services/authService';
 import type { AuthUser, ScreenType, TransitionType, UserRole } from '../types/index';
 
@@ -73,35 +74,31 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setIsSubmitting(true);
 
     try {
-      // 1. Kirim email dan password ke Django
-      // Django akan memeriksa akun di database MySQL.
+        
       await loginUser({
         email: cleanEmail,
         password: password,
       });
 
-      // 2. Ambil profil aktual dari database melalui token JWT.
-      // Sesuaikan tipe ini dengan bentuk response endpoint profil Django.
-      const user = (await getUserProfile()) as {
-        full_name: string;
-        email: string;
-        role: UserRole;
-      };
+      const user = await getUserProfile();
 
-      // 3. Pastikan role pilihan cocok dengan role yang tersimpan di database.
       if (user.role !== 'user' && user.role !== 'admin') {
+        logoutUser();
+
         setErrorMessage('Role akun tidak valid. Hubungi administrator.');
         return;
       }
 
       if (user.role !== selectedRole) {
+        logoutUser();
+
         setErrorMessage(
           `Akun ini terdaftar sebagai ${user.role === 'admin' ? 'Admin' : 'Peneliti/Mahasiswa'}. Silakan pilih role yang sesuai.`
         );
         return;
       }
 
-      // 4. Simpan identitas dan role yang sudah diverifikasi dari database.
+
       completeLogin({
         isLoggedIn: true,
         name: user.full_name,
@@ -109,7 +106,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         role: user.role,
       });
 
-    } catch (error: unknown) {
+    } catch (error) {
+      logoutUser();
+
       const responseData = (
         error as {
           response?: {
@@ -172,7 +171,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {/* Header / Badge */}
             <div className="flex flex-col items-start mb-6">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d4e3e2] text-[#005450] font-label-sm text-xs mb-3 font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#005450] animate-pulse"></span>
+                <span className="material-symbols-outlined text-[13px]">school</span>
                 Portal Mahasiswa &amp; Peneliti
               </div>
 
@@ -194,7 +193,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 type="button"
                 role="tab"
-                aria-selected="true"
+                aria-selected="false"
                 id="tab-login"
                 className="flex-1 py-2 text-center rounded-lg font-label-md text-xs sm:text-sm transition-all duration-200 bg-white text-[#005450] shadow-sm font-bold flex items-center justify-center gap-1.5 cursor-default"
               >

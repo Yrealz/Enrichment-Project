@@ -1,15 +1,19 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { GoalItem, ScreenType, TransitionType } from './types';
+
+import type {
+  AuthUser,
+  GoalItem,
+  ScreenType,
+  TransitionType,
+} from './types/index';
+
+import { createEmptyVariable } from './components/HasilSurveiScreen';
+
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { BerandaScreen } from './components/BerandaScreen';
-import { HasilSurveiScreen, createEmptyVariable } from './components/HasilSurveiScreen';
+import { HasilSurveiScreen } from './components/HasilSurveiScreen';
 import { HasilNonSurveiScreen } from './components/HasilNonSurveiScreen';
 import { LangkahBerikutnyaScreen } from './components/LangkahBerikutnyaScreen';
 import { KalkulatorDiketahuiScreen } from './components/KalkulatorDiketahuiScreen';
@@ -17,81 +21,190 @@ import { KalkulatorTidakDiketahuiScreen } from './components/KalkulatorTidakDike
 import { LoginScreen } from './components/LoginScreen';
 import { RegisterScreen } from './components/RegisterScreen';
 import { PanduanKuesionerScreen } from './components/PanduanKuesionerScreen';
+import { AdminDashboardScreen } from './components/AdminDashboardScreen';
+import { guideToLegacyData, legacyDataToGuide } from './services/guideAdapter';
+import { initialGuideData } from './data/initialGuideData';
 
-interface AuthUser {
-  isLoggedIn: boolean;
-  name: string;
-  email: string;
-  role: "user" | "admin";
-}
+import {
+  getResearchMaterials,
+  saveResearchMaterials,
+} from './services/researchMaterialService';
+
+import type { ResearchMaterialsData } from './data/researchMaterials';
+
+import type { PanduanPageData  } from './types/panduanPage.types';
+
+import {
+  getAdminGuide, 
+  saveGuide, 
+} from './services/guideService';
+
+import type {
+  GuidePageResponse,
+} from './types/panduan.types';
 
 const AUTH_STORAGE_KEY = 'surveikit_user';
-const TOOLKIT_SCREENS: ScreenType[] = ['kalkulator-diketahui', 'kalkulator-tidak-diketahui'];
-const TOOLKIT_HASHES = ['cek-validitas', 'cek-reliabilitas', 'kalkulator-sampel'];
+
+const TOOLKIT_SCREENS: ScreenType[] = [
+  'kalkulator-diketahui',
+  'kalkulator-tidak-diketahui',
+];
+
+const TOOLKIT_HASHES = [
+  'cek-validitas',
+  'cek-reliabilitas',
+  'kalkulator-sampel',
+];
+
 const TOOLKIT_AUTH_NOTICE =
   'Silakan masuk atau buat akun terlebih dahulu untuk mengakses fitur Toolkit survei.';
 
 function readStoredUser(): AuthUser | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
+
+    if (!raw) {
+      return null;
+    }
+
     const parsed = JSON.parse(raw) as Partial<AuthUser>;
-    if (parsed && parsed.isLoggedIn && typeof parsed.email === 'string') {
+
+    if (
+      parsed &&
+      parsed.isLoggedIn &&
+      typeof parsed.email === 'string'
+    ) {
       return {
         isLoggedIn: true,
-        name: typeof parsed.name === 'string' && parsed.name ? parsed.name : 'Peneliti',
+        name:
+          typeof parsed.name === 'string' && parsed.name
+            ? parsed.name
+            : 'Peneliti',
         email: parsed.email,
-        role: parsed.role === "admin" ? "admin" : "user",
+        role: parsed.role === 'admin' ? 'admin' : 'user',
       };
     }
   } catch {
     // Ignore storage read errors
   }
+
   return null;
 }
 
+function getInitialScreen(): ScreenType {
+  if (typeof window === 'undefined') {
+    return 'beranda';
+  }
+
+  const hash = window.location.hash
+    .replace(/^#\/?/, '')
+    .trim();
+
+  const storedUser = readStoredUser();
+
+  if (TOOLKIT_HASHES.includes(hash)) {
+    return storedUser?.isLoggedIn
+      ? 'kalkulator-diketahui'
+      : 'login';
+  }
+
+  if (
+    hash === 'panduan-kuesioner' ||
+    hash.startsWith('panduan-kuesioner/')
+  ) {
+    return 'panduan-kuesioner';
+  }
+
+  if (hash === 'admin-dashboard') {
+    return storedUser?.role === 'admin'
+      ? 'admin-dashboard'
+      : 'beranda';
+  }
+
+  const validScreens: ScreenType[] = [
+    'beranda',
+    'login',
+    'register',
+    'hasil-survei',
+    'hasil-non-survei',
+    'langkah-berikutnya',
+    'kalkulator-diketahui',
+    'kalkulator-tidak-diketahui',
+    'panduan-kuesioner',
+    'admin-dashboard',
+  ];
+
+  if (validScreens.includes(hash as ScreenType)) {
+    return hash as ScreenType;
+  }
+
+  return 'beranda';
+}
+
 export default function App() {
-  const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
+
+  const [user, setUser] = useState<AuthUser | null>(
+    () => readStoredUser()
+  );
+
+  const [guide, setGuide] =
+  useState<GuidePageResponse | null>(null);
+
+  const [initialGuide, setInitialGuide] =
+    useState<GuidePageResponse | null>(null);
+
+  const [guideLoading, setGuideLoading] =
+    useState(false);
+
+  const [guideError, setGuideError] =
+    useState<string | null>(null);
 
   const initialHash =
-    typeof window !== 'undefined' ? window.location.hash.replace(/^#\/?/, '').trim() : '';
-  const initialHashIsToolkit = TOOLKIT_HASHES.includes(initialHash);
+    typeof window !== 'undefined'
+      ? window.location.hash.replace(/^#\/?/, '').trim()
+      : '';
 
-  const [pendingToolkitRedirect, setPendingToolkitRedirect] = useState<{
-    screen: ScreenType;
-    hash?: string;
-  } | null>(() =>
-    initialHashIsToolkit && !readStoredUser()
-      ? { screen: 'kalkulator-diketahui', hash: `#/${initialHash}` }
-      : null
+  const initialHashIsToolkit =
+    TOOLKIT_HASHES.includes(initialHash);
+
+  const [pendingToolkitRedirect, setPendingToolkitRedirect] =
+    useState<{
+      screen: ScreenType;
+      hash?: string;
+    } | null>(() =>
+      initialHashIsToolkit && !readStoredUser()
+        ? {
+            screen: 'kalkulator-diketahui',
+            hash: `#/${initialHash}`,
+          }
+        : null
+    );
+
+  const [authNotice, setAuthNotice] = useState<string | null>(
+    () =>
+      initialHashIsToolkit && !readStoredUser()
+        ? TOOLKIT_AUTH_NOTICE
+        : null
   );
 
-  const [authNotice, setAuthNotice] = useState<string | null>(() =>
-    initialHashIsToolkit && !readStoredUser() ? TOOLKIT_AUTH_NOTICE : null
-  );
+  const [currentScreen, setCurrentScreen] =
+    useState<ScreenType>(getInitialScreen);
 
-  const getInitialScreen = (): ScreenType => {
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash.replace(/^#\/?/, '').trim();
-      if (TOOLKIT_HASHES.includes(hash)) {
-        return readStoredUser()?.isLoggedIn ? 'kalkulator-diketahui' : 'login';
-      }
-      if (hash === 'panduan-kuesioner' || hash.startsWith('panduan-kuesioner/')) {
-        return 'panduan-kuesioner';
-      }
-    }
-    return 'beranda';
-  };
+  const [transitionType, setTransitionType] =
+    useState<TransitionType>('none');
 
-  const [currentScreen, setCurrentScreen] = useState<ScreenType>(getInitialScreen);
-  const [transitionType, setTransitionType] = useState<TransitionType>('none');
   const [topic, setTopic] = useState<string>(
     'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta'
   );
+
   const [objectives, setObjectives] = useState<string[]>([
     'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
   ]);
+
   const [goals, setGoals] = useState<GoalItem[]>(() => [
     {
       id: 'goal-0',
@@ -100,14 +213,123 @@ export default function App() {
     },
   ]);
 
+  const [materials, setMaterials] =
+    useState<ResearchMaterialsData | null>(null);
+
+  const [initialMaterials, setInitialMaterials] =
+    useState<ResearchMaterialsData | null>(null);
+
+  const [materialsLoading, setMaterialsLoading] =
+    useState(true);
+
+  const [materialsError, setMaterialsError] =
+    useState<string | null>(null);
+
   useEffect(() => {
-    if (initialHashIsToolkit && !user?.isLoggedIn && typeof window !== 'undefined') {
-      window.location.hash = '#/login';
+    if (user?.role !== 'admin') {
+      setGuide(null);
+      setInitialGuide(null);
+      setGuideError(null);
+      setGuideLoading(false);
+      return;
     }
+
+    let cancelled = false;
+
+    const loadGuide = async () => {
+      try {
+        setGuideLoading(true);
+        setGuideError(null);
+
+        const data = await getAdminGuide();
+
+        if (!cancelled) {
+          setGuide(data);
+          setInitialGuide(data);
+        }
+      } catch (error) {
+          const apiError = error as {
+            response?: {
+              status?: number;
+              data?: {
+                detail?: string;
+              };
+            };
+            message?: string;
+          };
+
+          console.error('Gagal mengambil data panduan admin:', {
+            status: apiError.response?.status,
+            response: apiError.response?.data,
+            message: apiError.message,
+          });
+
+          if (!cancelled) {
+            setGuideError(
+              apiError.response?.data?.detail ||
+              `Gagal mengambil Panduan Kuesioner. HTTP ${
+                apiError.response?.status ?? 'tidak diketahui'
+              }.`
+            );
+          }
+        } finally {
+        if (!cancelled) {
+          setGuideLoading(false);
+        }
+      }
+    };
+
+    void loadGuide();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.role]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadMaterials = async () => {
+      try {
+        setMaterialsLoading(true);
+        setMaterialsError(null);
+
+        const data = await getResearchMaterials();
+
+        if (!cancelled) {
+          setMaterials(data);
+          setInitialMaterials(data);
+        }
+      } catch (error) {
+        console.error(
+          'Gagal mengambil Research Materials:',
+          error
+        );
+
+        if (!cancelled) {
+          setMaterialsError(
+            'Gagal mengambil data Beranda dan Instrumen dari server.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setMaterialsLoading(false);
+        }
+      }
+    };
+
+    void loadMaterials();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
-    const valid = objectives.map((o) => o.trim()).filter(Boolean);
+    const valid = objectives
+      .map((objective) => objective.trim())
+      .filter(Boolean);
+
     const effective =
       valid.length > 0
         ? valid
@@ -115,34 +337,74 @@ export default function App() {
             'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
           ];
 
-    setGoals((prev) =>
-      effective.map((text, idx) => {
-        const existing = prev[idx];
+    setGoals((previousGoals) =>
+      effective.map((text, index) => {
+        const existing = previousGoals[index];
+
         if (existing) {
-          return { ...existing, text };
+          return {
+            ...existing,
+            text,
+          };
         }
+
         return {
-          id: `goal-${idx}`,
+          id: `goal-${index}`,
           text,
-          variables: [createEmptyVariable(`${idx}-0`)],
+          variables: [
+            createEmptyVariable(`${index}-0`),
+          ],
         };
       })
     );
   }, [objectives]);
 
-  const requireToolkitAuth = (targetScreen: ScreenType, targetHash?: string) => {
-    setPendingToolkitRedirect({ screen: targetScreen, hash: targetHash });
+
+  const requireToolkitAuth = (
+    targetScreen: ScreenType,
+    targetHash?: string
+  ) => {
+    setPendingToolkitRedirect({
+      screen: targetScreen,
+      hash: targetHash,
+    });
+
     setAuthNotice(TOOLKIT_AUTH_NOTICE);
     setTransitionType('push');
     setCurrentScreen('login');
+
     if (typeof window !== 'undefined') {
       window.location.hash = '#/login';
-      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'instant',
+      });
     }
   };
 
-  const navigate = (to: ScreenType, transition: TransitionType = 'none') => {
-    if (TOOLKIT_SCREENS.includes(to) && !user?.isLoggedIn) {
+  const navigate = (
+    to: ScreenType,
+    transition: TransitionType = 'none'
+  ) => {
+    // Protect admin dashboard
+    if (
+      to === 'admin-dashboard' &&
+      user?.role !== 'admin'
+    ) {
+      setCurrentScreen('beranda');
+
+      if (typeof window !== 'undefined') {
+        window.location.hash = '#/beranda';
+      }
+
+      return;
+    }
+
+    if (
+      TOOLKIT_SCREENS.includes(to) &&
+      !user?.isLoggedIn
+    ) {
       requireToolkitAuth(to);
       return;
     }
@@ -155,157 +417,362 @@ export default function App() {
     setTransitionType(transition);
     setCurrentScreen(to);
 
-    if (to === "beranda") {
-      window.history.pushState({}, "", "/");
-    } else {
-      window.history.pushState({}, "", `#${to}`);
+    const hashMap: Partial<Record<ScreenType, string>> = {
+      beranda: '#/beranda',
+      login: '#/login',
+      register: '#/register',
+      'admin-dashboard': '#/admin-dashboard',
+      'panduan-kuesioner': '#/panduan-kuesioner/proses',
+      'kalkulator-diketahui': '#/kalkulator-sampel',
+      'kalkulator-tidak-diketahui': '#/kalkulator-sampel',
+      'hasil-survei': '#/hasil-survei',
+      'hasil-non-survei': '#/hasil-non-survei',
+      'langkah-berikutnya': '#/langkah-berikutnya',
+    };
+
+    const targetUrl = hashMap[to];
+
+    if (
+      targetUrl !== undefined &&
+      typeof window !== 'undefined'
+    ) {
+      window.history.pushState({}, '', targetUrl);
     }
 
-    if (to === 'panduan-kuesioner') {
-      const currentHash = window.location.hash.replace(/^#\/?/, '').trim();
-      if (!currentHash.startsWith('panduan-kuesioner')) {
-        window.location.hash = '#/panduan-kuesioner/proses';
-      }
-    } else if (to !== 'kalkulator-diketahui' && to !== 'kalkulator-tidak-diketahui') {
-      const currentHash = window.location.hash.replace(/^#\/?/, '').trim();
-      if (
-        currentHash.startsWith('panduan-kuesioner') ||
-        TOOLKIT_HASHES.includes(currentHash) ||
-        currentHash === 'login' ||
-        currentHash === 'register'
-      ) {
-        window.location.hash = `#/${to}`;
-      }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({
+        top: 0,
+        behavior: 'instant',
+      });
     }
-    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleOpenToolkitWithHash = (hash: string) => {
     if (!user?.isLoggedIn) {
-      requireToolkitAuth('kalkulator-diketahui', hash);
+      requireToolkitAuth(
+        'kalkulator-diketahui',
+        hash
+      );
+
       return;
     }
+
     window.location.hash = hash;
+
     navigate('kalkulator-diketahui', 'push');
   };
 
   const handleAuthSuccess = (loggedInUser: AuthUser) => {
     setUser(loggedInUser);
+
     try {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(loggedInUser));
+      localStorage.setItem(
+        AUTH_STORAGE_KEY,
+        JSON.stringify(loggedInUser)
+      );
     } catch {
-      // Ignore storage write errors
+      // Ignore storage errors
     }
 
-    const destination = pendingToolkitRedirect ?? { screen: 'kalkulator-diketahui' as ScreenType };
+    const destination: ScreenType =
+      pendingToolkitRedirect?.screen ??
+      (loggedInUser.role === 'admin'
+        ? 'admin-dashboard'
+        : 'beranda');
+
+    const destinationHash =
+      pendingToolkitRedirect?.hash ??
+      (loggedInUser.role === 'admin'
+        ? '#/admin-dashboard'
+        : '#/beranda');
+
     setPendingToolkitRedirect(null);
     setAuthNotice(null);
+
     setTransitionType('push');
-    setCurrentScreen(destination.screen);
+    setCurrentScreen(destination);
+
     if (typeof window !== 'undefined') {
-      window.location.hash = destination.hash || '#/kalkulator-sampel';
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.location.hash = destinationHash;
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'instant',
+      });
     }
   };
 
+  const handleSaveMaterials = async (
+    data: ResearchMaterialsData
+  ): Promise<void> => {
+    try {
+      const savedData = await saveResearchMaterials(data);
+
+      setMaterials(savedData);
+      setInitialMaterials(savedData);
+    } catch (error) {
+      console.error(
+        'Gagal menyimpan materi penelitian:',
+        error
+      );
+
+      throw error;
+    }
+  };
+
+  const handleSaveGuide = async (
+    data: PanduanPageData
+  ): Promise<void> => {
+    if (!guide) {
+      throw new Error(
+        'Data Panduan Kuesioner belum tersedia.'
+      );
+    }
+
+    try {
+      // Konversi data editor ke format backend.
+      const payload = legacyDataToGuide(data, guide);
+
+      // Simpan ke backend.
+      const savedGuide = await saveGuide(payload);
+
+      // Perbarui state setelah berhasil disimpan.
+      setGuide(savedGuide);
+      setInitialGuide(savedGuide);
+    } catch (error) {
+      console.error(
+        'Gagal menyimpan Panduan Kuesioner:',
+        error
+      );
+
+      throw error;
+    }
+  };
+
+  const handleResetGuide = (): PanduanPageData => {
+    if (!initialGuide) {
+      throw new Error(
+        'Data awal Panduan Kuesioner belum tersedia.'
+      );
+    }
+
+    return guideToLegacyData(
+      initialGuide,
+      initialGuideData
+    );
+  };
+
+  const handleResetMaterials = (): ResearchMaterialsData => {
+    if (!initialMaterials) {
+      throw new Error(
+        'Data awal materi penelitian belum tersedia.'
+      );
+    }
+
+    return initialMaterials;
+  };
+
+
   const handleLogout = () => {
     setUser(null);
+    setGuide(null);
+    setInitialGuide(null);
+    setGuideError(null);
     setPendingToolkitRedirect(null);
     setAuthNotice(null);
+
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // Ignore storage remove errors
     }
-    if (TOOLKIT_SCREENS.includes(currentScreen)) {
-      setTransitionType('push_back');
-      setCurrentScreen('beranda');
-      if (typeof window !== 'undefined') {
-        window.location.hash = '#/beranda';
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      }
+
+    setTransitionType('push_back');
+    setCurrentScreen('beranda');
+
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#/beranda';
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'instant',
+      });
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleHash = () => {
-      const hash = window.location.hash.replace(/^#\/?/, '').trim();
+      const hash = window.location.hash
+        .replace(/^#\/?/, '')
+        .trim();
+
       if (TOOLKIT_HASHES.includes(hash)) {
         if (!user?.isLoggedIn) {
-          requireToolkitAuth('kalkulator-diketahui', `#/${hash}`);
+          requireToolkitAuth(
+            'kalkulator-diketahui',
+            `#/${hash}`
+          );
+
           return;
         }
-        if (currentScreen !== 'kalkulator-diketahui' && currentScreen !== 'kalkulator-tidak-diketahui') {
+
+        if (
+          currentScreen !== 'kalkulator-diketahui' &&
+          currentScreen !== 'kalkulator-tidak-diketahui'
+        ) {
           setCurrentScreen('kalkulator-diketahui');
         }
-      } else if (hash === 'panduan-kuesioner' || hash.startsWith('panduan-kuesioner/')) {
-        if (currentScreen !== 'panduan-kuesioner') {
-          setCurrentScreen('panduan-kuesioner');
-        }
-      } else if (hash === 'login') {
-        if (currentScreen !== 'login') {
-          setCurrentScreen('login');
-        }
-      } else if (hash === 'register') {
-        if (currentScreen !== 'register') {
-          setCurrentScreen('register');
-        }
-      } else if (hash === 'beranda') {
-        if (currentScreen !== 'beranda') {
+
+        return;
+      }
+
+      if (
+        hash === 'panduan-kuesioner' ||
+        hash.startsWith('panduan-kuesioner/')
+      ) {
+        setCurrentScreen('panduan-kuesioner');
+        return;
+      }
+
+      if (hash === 'admin-dashboard') {
+        if (user?.role === 'admin') {
+          setCurrentScreen('admin-dashboard');
+        } else {
           setCurrentScreen('beranda');
+          window.location.hash = '#/beranda';
         }
-      } else if (hash === '') {
-        if (currentScreen === 'panduan-kuesioner' || currentScreen === 'login' || currentScreen === 'register') {
-          setCurrentScreen('beranda');
-        }
+
+        return;
+      }
+
+      if (hash === 'login') {
+        setCurrentScreen('login');
+        return;
+      }
+
+      if (hash === 'register') {
+        setCurrentScreen('register');
+        return;
+      }
+
+      if (
+        hash === 'beranda' ||
+        hash === ''
+      ) {
+        setCurrentScreen('beranda');
+        return;
+      }
+
+      if (hash === 'hasil-survei') {
+        setCurrentScreen('hasil-survei');
+        return;
+      }
+
+      if (hash === 'hasil-non-survei') {
+        setCurrentScreen('hasil-non-survei');
+        return;
+      }
+
+      if (hash === 'langkah-berikutnya') {
+        setCurrentScreen('langkah-berikutnya');
       }
     };
-    window.addEventListener('hashchange', handleHash);
-    window.addEventListener('popstate', handleHash);
+
+    window.addEventListener(
+      'hashchange',
+      handleHash
+    );
+
+    window.addEventListener(
+      'popstate',
+      handleHash
+    );
+
     return () => {
-      window.removeEventListener('hashchange', handleHash);
-      window.removeEventListener('popstate', handleHash);
+      window.removeEventListener(
+        'hashchange',
+        handleHash
+      );
+
+      window.removeEventListener(
+        'popstate',
+        handleHash
+      );
     };
   }, [currentScreen, user]);
 
-  const effectiveScreen: ScreenType =
-    TOOLKIT_SCREENS.includes(currentScreen) && !user?.isLoggedIn ? 'login' : currentScreen;
+  useEffect(() => {
+    if (
+      initialHashIsToolkit &&
+      !user?.isLoggedIn &&
+      typeof window !== 'undefined'
+    ) {
+      window.location.hash = '#/login';
+    }
+  }, []);
 
-  const isMinimalHeader = effectiveScreen === 'login' || effectiveScreen === 'register';
+  const effectiveScreen: ScreenType =
+    TOOLKIT_SCREENS.includes(currentScreen) &&
+    !user?.isLoggedIn
+      ? 'login'
+      : currentScreen === 'admin-dashboard' &&
+          user?.role !== 'admin'
+        ? 'beranda'
+        : currentScreen;
+
+  const isMinimalHeader =
+    effectiveScreen === 'login' ||
+    effectiveScreen === 'register';
 
   const variants = {
     enter: (trans: TransitionType) => {
       if (trans === 'none') {
-        return { opacity: 1, x: 0 };
+        return {
+          opacity: 1,
+          x: 0,
+        };
       }
+
       return {
         opacity: 0,
         x: trans === 'push' ? 30 : -30,
       };
     },
+
     center: {
       opacity: 1,
       x: 0,
       transition: {
-        duration: transitionType === 'none' ? 0.001 : 0.22,
+        duration:
+          transitionType === 'none' ? 0.001 : 0.22,
         ease: 'easeOut' as const,
       },
     },
+
     exit: (trans: TransitionType) => {
       if (trans === 'none') {
-        return { opacity: 0, transition: { duration: 0.001 } };
+        return {
+          opacity: 0,
+          transition: {
+            duration: 0.001,
+          },
+        };
       }
+
       return {
         opacity: 0,
         x: trans === 'push' ? -30 : 30,
-        transition: { duration: 0.16, ease: 'easeIn' as const },
+        transition: {
+          duration: 0.16,
+          ease: 'easeIn' as const,
+        },
       };
     },
   };
 
   return (
     <div className="min-h-screen bg-[#f6f9ff] text-[#0f1d28] flex flex-col font-sans selection:bg-[#0b6e69]/20 selection:text-[#005450]">
-      {/* Universal or Minimal Header */}
+
       <Header
         currentScreen={effectiveScreen}
         navigate={navigate}
@@ -314,9 +781,13 @@ export default function App() {
         minimal={isMinimalHeader}
       />
 
-      {/* Screen Container with Transitions */}
+
       <div className="flex-1 flex flex-col relative w-full overflow-x-hidden">
-        <AnimatePresence mode="wait" custom={transitionType}>
+
+        <AnimatePresence
+          mode="wait"
+          custom={transitionType}
+        >
           <motion.div
             key={effectiveScreen}
             custom={transitionType}
@@ -326,7 +797,9 @@ export default function App() {
             exit="exit"
             className="flex-1 flex flex-col w-full"
           >
+
             {effectiveScreen === 'beranda' && (
+              materials?.beranda ? (
               <BerandaScreen
                 navigate={navigate}
                 topic={topic}
@@ -335,7 +808,15 @@ export default function App() {
                 setObjectives={setObjectives}
                 isLoggedIn={Boolean(user?.isLoggedIn)}
                 onOpenToolkit={handleOpenToolkitWithHash}
+                materials={materials?.beranda}
               />
+              ): (
+                <div>
+                  {materialsLoading
+                    ? 'Memuat materi Beranda...'
+                    : 'Materi Beranda belum tersedia.'}
+                </div>
+              )
             )}
 
             {effectiveScreen === 'hasil-survei' && (
@@ -365,22 +846,29 @@ export default function App() {
               />
             )}
 
-            {effectiveScreen === 'kalkulator-diketahui' && user?.isLoggedIn && (
-              <KalkulatorDiketahuiScreen
-                navigate={navigate}
-                topic={topic}
-              />
-            )}
+            {effectiveScreen === 'kalkulator-diketahui' &&
+              user?.isLoggedIn && (
+                <KalkulatorDiketahuiScreen
+                  navigate={navigate}
+                  topic={topic}
+                  instrumentQuality={materials.instrumentQuality}
+                />
+              )}
 
-            {effectiveScreen === 'kalkulator-tidak-diketahui' && user?.isLoggedIn && (
-              <KalkulatorTidakDiketahuiScreen
-                navigate={navigate}
-                topic={topic}
-              />
-            )}
+            {effectiveScreen === 'kalkulator-tidak-diketahui' &&
+              user?.isLoggedIn && (
+                <KalkulatorTidakDiketahuiScreen
+                  navigate={navigate}
+                  topic={topic}
+                  instrumentQuality={materials.instrumentQuality}
+                />
+              )}
 
             {effectiveScreen === 'panduan-kuesioner' && (
-              <PanduanKuesionerScreen navigate={navigate} />
+              <PanduanKuesionerScreen
+                navigate={navigate}
+                user={user}
+              />
             )}
 
             {effectiveScreen === 'login' && (
@@ -400,11 +888,73 @@ export default function App() {
                 authNotice={authNotice}
               />
             )}
+
+
+            {effectiveScreen === "admin-dashboard" &&
+              user?.role === "admin" && (
+                <>
+                  {(materialsLoading || guideLoading) && (
+                    <div className="flex-1 flex items-center justify-center p-8">
+                      <p className="text-gray-600">
+                        Memuat data dashboard...
+                      </p>
+                    </div>
+                  )}
+
+                  {(materialsError || guideError) && (
+                    <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8">
+                      <p className="text-red-600 text-center">
+                        {materialsError || guideError}
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="px-4 py-2 rounded-lg bg-[#0B6E69] text-white"
+                      >
+                        Muat Ulang
+                      </button>
+                    </div>
+                  )}
+
+                  {!materialsLoading &&
+                    !guideLoading &&
+                    !materialsError &&
+                    !guideError &&
+                    materials !== null &&
+                    guide !== null && (
+                      <AdminDashboardScreen
+                        navigate={navigate}
+                        user={user}
+                        materials={materials}
+                        guide={guide}
+                        guideLoading={guideLoading}
+                        guideError={guideError}
+                        onSaveMaterials={handleSaveMaterials}
+                        onResetMaterials={handleResetMaterials}
+                        onSaveGuide={handleSaveGuide}
+                        onResetGuide={handleResetGuide}
+                      />
+                    )}
+
+                  {!materialsLoading &&
+                    !guideLoading &&
+                    !materialsError &&
+                    !guideError &&
+                    (!materials || !guide) && (
+                      <div className="flex-1 flex items-center justify-center p-8">
+                        <p className="text-gray-600">
+                          Data dashboard belum tersedia.
+                        </p>
+                      </div>
+                    )}
+                </>
+              )}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Footer */}
+
       <Footer />
     </div>
   );

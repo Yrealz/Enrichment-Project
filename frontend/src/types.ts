@@ -7,7 +7,8 @@ export type ScreenType =
   | 'kalkulator-tidak-diketahui'
   | 'panduan-kuesioner'
   | 'login'
-  | 'register';
+  | 'register'
+  | 'admin-dashboard';
 
 export type TransitionType = 'push' | 'push_back' | 'none';
 

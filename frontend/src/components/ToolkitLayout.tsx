@@ -2,13 +2,15 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   InstrumentQualityPage,
-  INSTRUMENT_QUALITY_DATA,
   ToolkitTabId,
 } from './InstrumentQualityPage';
+
+import { ResearchMaterialsData } from '../data/researchMaterials';
 
 export interface ToolkitLayoutProps {
   children: (onSelectTab: (tab: ToolkitTabId) => void) => React.ReactNode;
   initialTab?: ToolkitTabId;
+  instrumentQuality: ResearchMaterialsData['instrumentQuality'];
 }
 
 interface SidebarItemDef {
@@ -52,6 +54,7 @@ const SIDEBAR_GROUPS: SidebarGroupDef[] = [
 export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
   children,
   initialTab = 'kalkulator-sampel',
+  instrumentQuality,
 }) => {
   const getTabFromHash = useCallback((): ToolkitTabId | null => {
     if (typeof window === 'undefined') return null;
@@ -187,7 +190,7 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
             {activeTab === 'cek-validitas' && (
               <InstrumentQualityPage
                 key="cek-validitas"
-                data={INSTRUMENT_QUALITY_DATA['cek-validitas']}
+                data={instrumentQuality['cek-validitas']}
                 onNavigateTab={handleSelectTab}
               />
             )}
@@ -195,7 +198,7 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
             {activeTab === 'cek-reliabilitas' && (
               <InstrumentQualityPage
                 key="cek-reliabilitas"
-                data={INSTRUMENT_QUALITY_DATA['cek-reliabilitas']}
+                data={instrumentQuality['cek-reliabilitas']}
                 onNavigateTab={handleSelectTab}
               />
             )}

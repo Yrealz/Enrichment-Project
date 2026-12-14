@@ -5,6 +5,9 @@
     "useDefineForClassFields": false,
     "module": "ESNext",
     "types": ["vite/client"],
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "strict": true,
     "lib": [
       "ES2022",
       "DOM",
