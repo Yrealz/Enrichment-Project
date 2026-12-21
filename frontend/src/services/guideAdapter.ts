@@ -1,4 +1,3 @@
-
 import type {
   PanduanPageData,
   Topic1Data,
@@ -298,6 +297,16 @@ export function legacyDataToGuide(
     ...originalGuide,
     title: data.pageTitle,
     subtitle: data.pageSubtitle,
+    display_settings:{
+      ...(originalGuide.display_settings ?? {}),
+      breadcrumbHome: data.breadcrumbHome,
+
+      breadcrumbCurrent: data.breadcrumbCurrent,
+
+      sidebarHeading: data.sidebarHeading,
+
+      footerNote: data.footerNote,
+    },
     topics,
   };
 }

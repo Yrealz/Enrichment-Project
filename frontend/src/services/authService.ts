@@ -92,7 +92,7 @@ export const createAdmin = async (
 ): Promise<CreateAdminResponse> => {
 
   const response = await api.post<CreateAdminResponse>(
-    "create-admin/",
+    "accounts/create-admin/",
     data
   );
 

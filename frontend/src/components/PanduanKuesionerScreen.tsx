@@ -463,12 +463,12 @@ export const PanduanKuesionerScreen: React.FC<
           </nav>
 
           {/* Two Columns Layout */}
-          <div className="flex flex-col min-[900px]:flex-row items-start gap-8">
+          <div className="w-full min-w-0 flex flex-col min-[900px]:flex-row items-start gap-6 lg:gap-8">
 
             {/* Desktop Sticky Sidebar */}
             <aside
               aria-label="Daftar Topik Panduan"
-              className="hidden min-[900px]:block w-[300px] shrink-0 sticky top-24 self-start bg-white rounded-[16px] border border-[#DDE3E8] p-4 space-y-3"
+              className="hidden min-[900px]:block w-[280px] xl:w-[300px] shrink-0 sticky top-24 self-start h-fi z-20 bg-white rounded-[16px] border border-[#DDE3E8] p-4 space-y-3 shadow-sm"
             >
               <div className="px-2 pt-1 text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
                 {pageData.sidebarHeading}

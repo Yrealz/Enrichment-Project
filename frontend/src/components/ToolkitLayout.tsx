@@ -37,19 +37,19 @@ const SIDEBAR_GROUPS: SidebarGroupDef[] = [
       {
         id: 'kalkulator-sampel',
         tabKey: 'kalkulator-sampel',
-        label: 'Kalkulator sampel',
+        label: 'Kalkulator Sampel',
         isFunctional: true,
       },
       {
         id: 'cek-validitas',
         tabKey: 'cek-validitas',
-        label: 'Cek validitas',
+        label: 'Cek Validitas',
         isFunctional: true,
       },
       {
         id: 'cek-reliabilitas',
         tabKey: 'cek-reliabilitas',
-        label: 'Cek reliabilitas',
+        label: 'Cek Reliabilitas',
         isFunctional: true,
       },
     ],
@@ -192,38 +192,94 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
             </div>
           ))}
         </aside>
-
-        {/* Main Content Area (Swaps ONLY this area) */}
+        {/* Main Content Area */}
         <main className="w-full min-w-0 flex-1 min-[900px]:ml-[280px] bg-[#F4F6F8] p-4 sm:p-5 lg:p-8">
-          <AnimatePresence mode="wait">
+
+          <AnimatePresence mode="wait" initial={false}>
+
+            {/* Cek Validitas */}
             {activeTab === 'cek-validitas' && (
-              <InstrumentQualityPage
+              <motion.div
                 key="cek-validitas"
-                data={instrumentQuality['cek-validitas']}
-                onNavigateTab={handleSelectTab}
-                analysisState={analysisState}
-                onChangeAnalysisState={setAnalysisState}
-              />
+                initial={shouldReduceMotion ? false : {
+                  opacity: 0,
+                  y: 8,
+                }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                exit={shouldReduceMotion ? undefined : {
+                  opacity: 0,
+                  y: -4,
+                }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.28,
+                  ease: 'easeOut',
+                }}
+                className="w-full min-w-0"
+              >
+                <InstrumentQualityPage
+                  data={instrumentQuality['cek-validitas']}
+                  onNavigateTab={handleSelectTab}
+                  analysisState={analysisState}
+                  onChangeAnalysisState={setAnalysisState}
+                />
+              </motion.div>
             )}
 
+            {/* Cek Reliabilitas */}
             {activeTab === 'cek-reliabilitas' && (
-              <InstrumentQualityPage
+              <motion.div
                 key="cek-reliabilitas"
-                data={instrumentQuality['cek-reliabilitas']}
-                onNavigateTab={handleSelectTab}
-                analysisState={analysisState}
-                onChangeAnalysisState={setAnalysisState}
-              />
+                initial={shouldReduceMotion ? false : {
+                  opacity: 0,
+                  y: 8,
+                }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                exit={shouldReduceMotion ? undefined : {
+                  opacity: 0,
+                  y: -4,
+                }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.28,
+                  ease: 'easeOut',
+                }}
+                className="w-full min-w-0"
+              >
+                <InstrumentQualityPage
+                  data={instrumentQuality['cek-reliabilitas']}
+                  onNavigateTab={handleSelectTab}
+                  analysisState={analysisState}
+                  onChangeAnalysisState={setAnalysisState}
+                />
+              </motion.div>
             )}
 
+            {/* Kalkulator Sampel */}
             {activeTab === 'kalkulator-sampel' && (
               <motion.div
                 key="kalkulator-sampel"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: shouldReduceMotion ? 0.001 : 0.18 }}
-                className="w-full"
+                initial={shouldReduceMotion ? false : {
+                  opacity: 0,
+                  y: 8,
+                }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                exit={shouldReduceMotion ? undefined : {
+                  opacity: 0,
+                  y: -4,
+                }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.28,
+                  ease: 'easeOut',
+                }}
+                className="w-full min-w-0"
               >
                 {children(handleSelectTab)}
               </motion.div>

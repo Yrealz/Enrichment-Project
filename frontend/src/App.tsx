@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import type {
   AuthUser,
@@ -95,6 +95,24 @@ function readStoredUser(): AuthUser | null {
   return null;
 }
 
+
+const pageVariants = {
+  initial: {
+    opacity: 0,
+    y: 8,
+  },
+
+  animate: {
+    opacity: 1,
+    y: 0,
+  },
+
+  exit: {
+    opacity: 0,
+    y: -4,
+  },
+};
+
 function getInitialScreen(): ScreenType {
   if (typeof window === 'undefined') {
     return 'beranda';
@@ -146,6 +164,7 @@ function getInitialScreen(): ScreenType {
 }
 
 export default function App() {
+  const shouldReduceMotion = useReducedMotion();
 
   const [user, setUser] = useState<AuthUser | null>(
     () => readStoredUser()
@@ -724,51 +743,51 @@ export default function App() {
     effectiveScreen === 'login' ||
     effectiveScreen === 'register';
 
-  const variants = {
-    enter: (trans: TransitionType) => {
-      if (trans === 'none') {
-        return {
-          opacity: 1,
-          x: 0,
-        };
-      }
+  // const variants = {
+  //   enter: (trans: TransitionType) => {
+  //     if (trans === 'none') {
+  //       return {
+  //         opacity: 1,
+  //         x: 0,
+  //       };
+  //     }
 
-      return {
-        opacity: 0,
-        x: trans === 'push' ? 30 : -30,
-      };
-    },
+  //     return {
+  //       opacity: 0,
+  //       x: trans === 'push' ? 30 : -30,
+  //     };
+  //   },
 
-    center: {
-      opacity: 1,
-      x: 0,
-      transition: {
-        duration:
-          transitionType === 'none' ? 0.001 : 0.22,
-        ease: 'easeOut' as const,
-      },
-    },
+  //   center: {
+  //     opacity: 1,
+  //     x: 0,
+  //     transition: {
+  //       duration:
+  //         transitionType === 'none' ? 0.001 : 0.22,
+  //       ease: 'easeOut' as const,
+  //     },
+  //   },
 
-    exit: (trans: TransitionType) => {
-      if (trans === 'none') {
-        return {
-          opacity: 0,
-          transition: {
-            duration: 0.001,
-          },
-        };
-      }
+  //   exit: (trans: TransitionType) => {
+  //     if (trans === 'none') {
+  //       return {
+  //         opacity: 0,
+  //         transition: {
+  //           duration: 0.001,
+  //         },
+  //       };
+  //     }
 
-      return {
-        opacity: 0,
-        x: trans === 'push' ? -30 : 30,
-        transition: {
-          duration: 0.16,
-          ease: 'easeIn' as const,
-        },
-      };
-    },
-  };
+  //     return {
+  //       opacity: 0,
+  //       x: trans === 'push' ? -30 : 30,
+  //       transition: {
+  //         duration: 0.16,
+  //         ease: 'easeIn' as const,
+  //       },
+  //     };
+  //   },
+  // };
 
   return (
     <div className="min-h-screen bg-[#f6f9ff] text-[#0f1d28] flex flex-col font-sans selection:bg-[#0b6e69]/20 selection:text-[#005450]">
@@ -782,7 +801,7 @@ export default function App() {
       />
 
 
-      <div className="flex-1 flex flex-col relative w-full overflow-x-hidden">
+      <div className="flex-1 flex flex-col relative w-full overflow-x-clip">
 
         <AnimatePresence
           mode="wait"
@@ -790,11 +809,14 @@ export default function App() {
         >
           <motion.div
             key={effectiveScreen}
-            custom={transitionType}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
+            variants={pageVariants}
+            initial={shouldReduceMotion ? false : 'initial'}
+            animate="animate"
+            exit={shouldReduceMotion ? undefined : 'exit'}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.28,
+              ease: 'easeOut',
+            }}
             className="flex-1 flex flex-col w-full"
           >
 

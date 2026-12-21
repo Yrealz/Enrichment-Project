@@ -70,20 +70,18 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
       initialTab="kalkulator-sampel"
       instrumentQuality={instrumentQuality}>
       {(onSelectTab) => (
-        <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-12">
+        <div className="flex flex-col w-full max-w-[1200px] mx-auto px-0 pb-12">
           {/* Breadcrumb */}
-          <nav aria-label="Navigasi Jejak" className="flex items-center gap-1.5 mb-2 text-xs md:text-sm">
-            <span className="font-label-md text-[#536161]">Toolkit</span>
-            <span className="material-symbols-outlined text-[#536161] text-[16px]">chevron_right</span>
-            <span className="font-label-md text-[#536161]">Perencanaan</span>
-            <span className="material-symbols-outlined text-[#536161] text-[16px]">chevron_right</span>
-            <span className="font-label-md text-[#005450] font-bold">Kalkulator Sampel</span>
+          <nav aria-label="Navigasi Jejak" className="flex items-center gap-1.5 mb-3 text-xs md:text-sm text-[#5B6B78] font-medium">
+            <span className="text-[#536161]">Toolkit</span>
+            <span className="material-symbols-outlined text-[16px] text-[#5B6B78]/70">chevron_right</span>
+            <span className="text-[#0B6E69] font-bold">Kalkulator Sampel</span>
           </nav>
 
           {/* Title & Subtitle Section */}
           <div className="mb-6">
-            <h1 className="font-headline-xl text-3xl md:text-4xl text-[#0f1d28] tracking-tight mb-2 font-extrabold">
-              Kalkulator ukuran sampel
+            <h1 className="font-headline-xl text-4xl md:text-4xl text-[#0f1d28] tracking-tight mb-2 font-extrabold">
+              Kalkulator Sampel
             </h1>
             <p className="font-body-lg text-sm md:text-base text-[#536161] max-w-3xl leading-relaxed">
               Hitung jumlah responden minimum agar hasil surveimu cukup mewakili populasi. Pilih tipe sesuai pengetahuanmu tentang jumlah populasi target penelitian.
@@ -93,7 +91,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
           {/* Active Project Strip */}
           <div className="bg-white rounded-xl p-4 shadow-xs border border-[#DDE3E8] flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#e1f0ff] flex items-center justify-center shrink-0 text-[#005450]">
+              <div className="w-8 h-8 rounded-lg bg-[#f6f9ff] flex items-center justify-center shrink-0 text-[#005450]">
                 <span className="material-symbols-outlined text-[20px]">folder_open</span>
               </div>
               <div className="min-w-0">
@@ -119,7 +117,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
           </div>
 
           {/* Segmented Control Selector */}
-          <div className="inline-flex p-1.5 rounded-xl bg-[#dbeaf9] w-fit mb-2" role="tablist">
+          <div className="inline-flex p-1.5 rounded-xl bg-[#f6f9ff] w-fit mb-2 border border-[#DDE3E8]" role="tablist">
             <button
               type="button"
               role="tab"
@@ -149,12 +147,12 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
           {/* Interactive Workbench Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-10">
             {/* Left Column: Calculation Parameters Form */}
-            <div className="lg:col-span-6 bg-white rounded-xl p-6 md:p-7 shadow-xs border border-[#DDE3E8] flex flex-col gap-5">
+            <div className="lg:col-span-6 min-w-0 bg-white rounded-xl p-6 md:p-7 shadow-xs border border-[#DDE3E8] flex flex-col gap-5">
               <div className="flex items-center justify-between pb-1 border-b border-[#DDE3E8]/50">
                 <h2 className="font-headline-sm text-base md:text-lg font-bold text-[#0f1d28]">
                   Parameter Penelitian
                 </h2>
-                <span className="font-code-sm text-xs text-[#536161] bg-[#e1f0ff] px-2.5 py-1 rounded-md font-semibold">
+                <span className="font-code-sm text-xs text-[#536161] bg-[#f6f9ff] px-2.5 py-1 rounded-md font-semibold">
                   Metode Cochran
                 </span>
               </div>
@@ -166,7 +164,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                   htmlFor="input-populasi"
                 >
                   <span>
-                    Ukuran populasi (<code className="font-code-sm text-xs text-[#005450] font-bold">N</code>)
+                    Ukuran Populasi (<code className="font-code-sm text-xs text-[#005450] font-bold">N</code>)
                   </span>
                   <span className="font-label-sm text-xs text-[#ba1a1a] font-normal">Wajib diisi</span>
                 </label>
@@ -192,7 +190,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <label className="font-label-md text-sm text-[#0f1d28] font-semibold">
-                    Tingkat kepercayaan (<code className="font-code-sm text-xs text-[#005450] font-bold">Z</code>)
+                    Tingkat Kepercayaan (<code className="font-code-sm text-xs text-[#005450] font-bold">Z</code>)
                   </label>
                   <span className="font-label-sm text-xs text-[#536161]">Umum: 95%</span>
                 </div>
@@ -202,10 +200,10 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                       key={lvl}
                       type="button"
                       onClick={() => setConfidence(lvl)}
-                      className={`h-11 rounded-lg font-label-md text-sm font-semibold transition-all border ${
+                      className={`h-11 rounded-lg font-label-md text-sm font-semibold transition-all border flex items-center justify-center ${
                         confidence === lvl
-                          ? 'bg-[#0b6e69] text-white border-[#0b6e69] shadow-xs font-bold'
-                          : 'bg-[#f6f9ff] text-[#536161] hover:bg-[#e1f0ff] border-[#DDE3E8]'
+                          ? 'bg-[#d4e3e2] text-[#005450] border-[#005450] ring-2 ring-[#005450] shadow-xs font-bold'
+                          : 'bg-[#f6f9ff] text-[#0f1d28] hover:bg-[#f6f9ff] border-[#DDE3E8]'
                       }`}
                     >
                       {lvl}%
@@ -222,7 +220,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                 {/* Margin of Error */}
                 <div className="flex flex-col gap-1.5">
                   <label className="font-label-md text-sm text-[#0f1d28] font-semibold" htmlFor="input-moe">
-                    Margin of error (<code className="font-code-sm text-xs text-[#005450] font-bold">e</code>)
+                    Margin Of Error (<code className="font-code-sm text-xs text-[#005450] font-bold">e</code>)
                   </label>
                   <div className="relative">
                     <input
@@ -244,7 +242,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                 {/* Proporsi Perkiraan (p) */}
                 <div className="flex flex-col gap-1.5">
                   <label className="font-label-md text-sm text-[#0f1d28] font-semibold" htmlFor="input-proporsi">
-                    Proporsi perkiraan (<code className="font-code-sm text-xs text-[#005450] font-bold">p</code>)
+                    Proporsi Perkiraan (<code className="font-code-sm text-xs text-[#005450] font-bold">p</code>)
                   </label>
                   <div className="relative">
                     <input
@@ -274,7 +272,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                   htmlFor="input-nonrespons"
                 >
                   <span>
-                    Cadangan non-respons (<code className="font-code-sm text-xs text-[#005450] font-bold">r</code>)
+                    Cadangan Non-Respons (<code className="font-code-sm text-xs text-[#005450] font-bold">r</code>)
                   </span>
                   <span className="font-label-sm text-xs text-[#536161] font-medium">Opsional</span>
                 </label>
@@ -305,22 +303,18 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                   className="h-11 px-4 bg-[#f6f9ff] hover:bg-[#e1f0ff] text-[#536161] hover:text-[#0f1d28] font-label-md text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors border border-[#DDE3E8] cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]">restart_alt</span>
-                  <span>Setel ulang ke default</span>
+                  <span>Setel Ulang</span>
                 </button>
               </div>
             </div>
 
             {/* Right Column: Live Computation & Formula Analysis */}
-            <div className="lg:col-span-6 flex flex-col gap-5">
+            <div className="lg:col-span-6 min-w-0 flex flex-col gap-5">
               {/* Primary Result Highlight Card */}
               <div className="bg-white rounded-xl p-6 md:p-7 shadow-xs border border-[#DDE3E8] relative overflow-hidden">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-label-sm text-xs font-bold uppercase tracking-wider text-[#536161]">
                     HASIL ESTIMASI KEBUTUHAN SAMPEL
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-label-sm text-xs text-[#005450] bg-[#d4e3e2] px-2.5 py-1 rounded-full font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#005450] animate-pulse"></span>
-                    Siap Dikutip
                   </span>
                 </div>
 
@@ -332,7 +326,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                 </div>
 
                 <p className="font-label-md text-sm font-semibold text-[#0f1d28] mb-6">
-                  responden minimum (rumus Cochran dengan koreksi populasi berhingga)
+                  Responden Minimum (rumus Cochran dengan koreksi populasi berhingga)
                 </p>
 
                 {/* Comparative Breakdown Rows */}
@@ -401,13 +395,13 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                   </div>
 
                   <p className="font-body-sm text-xs text-[#536161] italic mt-2">
-                    Z = {Z.toString().replace('.', ',')} untuk tingkat kepercayaan {confidence}%. p = {proporsi}%, margin of error e = {moe}%.
+                    Z = {Z.toString().replace('.', ',')} untuk tingkat kepercayaan {confidence}%; p = {proporsi}%; margin of error (e) = {moe}%.
                   </p>
                 </div>
               </div>
 
               {/* Quick Guidance Tip */}
-              <div className="bg-[#d4e3e2] text-[#111e1e] rounded-xl p-5 flex gap-3 items-start border border-[#bec9c7]/50">
+              <div className="bg-[#d4e3e2] text-[#111e1e] rounded-xl p-4 flex gap-3 items-start border border-[#bec9c7]/50">
                 <span className="material-symbols-outlined text-[#005450] text-[22px] shrink-0 mt-0.5">
                   tips_and_updates
                 </span>
@@ -424,98 +418,99 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
             </div>
           </div>
 
-          {/* Next Steps Section */}
-          <div className="mt-4">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="font-headline-md text-xl md:text-2xl text-[#0f1d28] font-bold tracking-tight">
-                  Langkah berikutnya
-                </h2>
-                <p className="font-body-md text-xs sm:text-sm text-[#536161]">
-                  Setelah target sampel ditentukan, pastikan kuesionermu siap disebarkan ke responden.
-                </p>
-              </div>
-              <span className="font-label-sm text-xs text-[#536161] uppercase tracking-wider font-semibold">
-                Alur Instrumen
-              </span>
+          <section className="mt-8 mb-6">
+            <div className="mb-5">
+              <h2 className="font-headline-md text-xl md:text-2xl text-[#0f1d28] font-bold tracking-tight mb-1">
+                Langkah berikutnya
+              </h2>
+              <p className="font-body-md text-xs sm:text-sm text-[#536161]">
+                Setelah target sampel ditentukan, pastikan kuesionermu siap digunakan.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Card 1: Cek validitas */}
-              <div
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Card 1: Cek Validitas */}
+              <button
+                type="button"
                 onClick={() => onSelectTab('cek-validitas')}
-                className="bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:border-[#0B6E69] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                className="group w-full min-w-0 min-h-[190px] text-left bg-white border border-[#DDE3E8] rounded-xl p-5 md:p-6 shadow-xs hover:shadow-md hover:border-[#0B6E69] hover:bg-[#F8FBFC] transition-all duration-200 flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-[#e1f0ff] flex items-center justify-center text-[#005450] mb-4 group-hover:bg-[#005450] group-hover:text-white transition-colors">
-                    <span className="material-symbols-outlined text-[22px]">check_circle</span>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-[#E1F0FF] flex items-center justify-center text-[#005450] group-hover:bg-[#005450] group-hover:text-white transition-colors">
+                      <span className="material-symbols-outlined text-[23px]">
+                        check_circle
+                      </span>
+                    </div>
+
+                    <span className="px-3 py-1 rounded-full bg-[#E1F0FF] text-[#005450] text-xs font-bold">
+                      Langkah 2
+                    </span>
                   </div>
-                  <h3 className="font-headline-sm text-base font-bold text-[#0f1d28] group-hover:text-[#005450] transition-colors mb-2">
-                    Langkah 2 · Cek validitas
+
+                  <h3 className="font-headline-sm text-base md:text-lg font-bold text-[#0f1d28] group-hover:text-[#005450] transition-colors mb-2">
+                    Cek Validitas
                   </h3>
-                  <p className="font-body-md text-xs sm:text-sm text-[#536161]">
-                    Uji apakah tiap butir pertanyaan benar-benar mengukur variabel atau konstruk yang hendak diteliti (Product Moment Pearson).
+
+                  <p className="font-body-md text-xs sm:text-sm text-[#536161] leading-relaxed">
+                    Uji apakah setiap butir pertanyaan benar-benar mengukur variabel
+                    atau konstruk yang hendak diteliti menggunakan Product Moment Pearson.
                   </p>
                 </div>
-                <div className="flex items-center gap-1 font-label-md text-xs text-[#005450] font-semibold mt-4">
-                  <span>Buka panduan &amp; alat uji</span>
-                  <span className="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">
+
+                <div className="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-[#DDE3E8]">
+                  <span className="font-label-md text-xs sm:text-sm text-[#005450] font-bold">
+                    Buka panduan &amp; alat uji
+                  </span>
+
+                  <span className="material-symbols-outlined text-[19px] text-[#005450] group-hover:translate-x-1 transition-transform">
                     arrow_forward
                   </span>
                 </div>
-              </div>
+              </button>
 
-              {/* Card 2: Cek reliabilitas */}
-              <div
+              {/* Card 2: Cek Reliabilitas */}
+              <button
+                type="button"
                 onClick={() => onSelectTab('cek-reliabilitas')}
-                className="bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:border-[#0B6E69] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                className="group w-full min-w-0 min-h-[190px] text-left bg-white border border-[#DDE3E8] rounded-xl p-5 md:p-6 shadow-xs hover:shadow-md hover:border-[#0B6E69] hover:bg-[#F8FBFC] transition-all duration-200 flex flex-col justify-between cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-[#e1f0ff] flex items-center justify-center text-[#005450] mb-4 group-hover:bg-[#005450] group-hover:text-white transition-colors">
-                    <span className="material-symbols-outlined text-[22px]">sync</span>
-                  </div>
-                  <h3 className="font-headline-sm text-base font-bold text-[#0f1d28] group-hover:text-[#005450] transition-colors mb-2">
-                    Langkah 3 · Cek reliabilitas
-                  </h3>
-                  <p className="font-body-md text-xs sm:text-sm text-[#536161]">
-                    Hitung koefisien Cronbach's Alpha guna memverifikasi konsistensi internal jawaban responden saat kuisioner diujicobakan.
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 font-label-md text-xs text-[#005450] font-semibold mt-4">
-                  <span>Buka panduan &amp; alat uji</span>
-                  <span className="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">
-                    arrow_forward
-                  </span>
-                </div>
-              </div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-[#E1F0FF] flex items-center justify-center text-[#005450] group-hover:bg-[#005450] group-hover:text-white transition-colors">
+                      <span className="material-symbols-outlined text-[23px]">
+                        sync
+                      </span>
+                    </div>
 
-              {/* Card 3: Cek kalimat pertanyaan */}
-              <div
-                onClick={() => alert('Fitur Cek Kalimat Pertanyaan (Deteksi Bias & Double-Barreled) siap dipakai.')}
-                className="bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
-              >
-                <div>
-                  <div className="w-10 h-10 rounded-lg bg-[#e1f0ff] flex items-center justify-center text-[#005450] mb-4 group-hover:bg-[#005450] group-hover:text-white transition-colors">
-                    <span className="material-symbols-outlined text-[22px]">forum</span>
+                    <span className="px-3 py-1 rounded-full bg-[#E1F0FF] text-[#005450] text-xs font-bold">
+                      Langkah 3
+                    </span>
                   </div>
-                  <h3 className="font-headline-sm text-base font-bold text-[#0f1d28] group-hover:text-[#005450] transition-colors mb-2">
-                    Langkah 4 · Cek kalimat pertanyaan
+
+                  <h3 className="font-headline-sm text-base md:text-lg font-bold text-[#0f1d28] group-hover:text-[#005450] transition-colors mb-2">
+                    Cek Reliabilitas
                   </h3>
-                  <p className="font-body-md text-xs sm:text-sm text-[#536161]">
-                    Deteksi otomatis kalimat ambigu, bias konfirmasi, atau pertanyaan ganda (double-barreled) sebelum survei diterjunkan ke lapangan.
+
+                  <p className="font-body-md text-xs sm:text-sm text-[#536161] leading-relaxed">
+                    Hitung koefisien Cronbach's Alpha untuk memverifikasi konsistensi
+                    internal jawaban responden pada instrumen penelitian.
                   </p>
                 </div>
-                <div className="flex items-center gap-1 font-label-md text-xs text-[#005450] font-semibold mt-4">
-                  <span>Buka analisis teks</span>
-                  <span className="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">
+
+                <div className="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-[#DDE3E8]">
+                  <span className="font-label-md text-xs sm:text-sm text-[#005450] font-bold">
+                    Buka panduan &amp; alat uji
+                  </span>
+
+                  <span className="material-symbols-outlined text-[19px] text-[#005450] group-hover:translate-x-1 transition-transform">
                     arrow_forward
                   </span>
                 </div>
-              </div>
+              </button>
             </div>
-          </div>
+          </section>
 
-          {/* Bottom Navigation Cards */}
           <div className="mt-14 pt-8 border-t border-[#DDE3E8]">
             <div className="flex justify-end">
               <button
