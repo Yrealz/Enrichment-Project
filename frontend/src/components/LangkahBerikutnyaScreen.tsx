@@ -1,16 +1,18 @@
 import React from 'react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { GoalItem, ScreenType, TransitionType } from '../types';
+import { ArrowLeft, CheckCircle2, FolderOpen } from 'lucide-react';
+import { GoalItem, ScreenType, TransitionType, Variable } from '../types/index';
 
 interface LangkahBerikutnyaScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
+  projectDescription: string;
   goals: GoalItem[];
 }
 
 export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = ({
   navigate,
   topic,
+  projectDescription,
   goals,
 }) => {
   return (
@@ -45,6 +47,16 @@ export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = (
             </p>
           </div>
 
+          <div className="bg-white rounded-2xl border border-[#DDE3E8] p-5 sm:p-6 space-y-2">
+            <span className="block text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
+              Deskripsi proyek
+            </span>
+
+            <p className="text-sm sm:text-base text-[#12202B] leading-relaxed whitespace-pre-wrap">
+              {projectDescription.trim() || 'Belum ada deskripsi proyek.'}
+            </p>
+          </div>
+
           {/* Collected Goals & Variables */}
           <div className="space-y-5">
             {goals.map((goal, gIdx) => (
@@ -73,6 +85,106 @@ export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = (
                       key={variable.id}
                       className="rounded-2xl bg-[#F4F6F8] border border-[#DDE3E8] p-4 sm:p-5 space-y-3"
                     >
+                      {/* Dimensi dan Indikator */}
+                      {variable.isDirect === false && (
+                        <div className="space-y-4 border-t border-[#DDE3E8] pt-4">
+                          <div>
+                            <h3 className="text-sm font-bold text-[#12202B]">
+                              Dimensi dan indikator
+                            </h3>
+
+                            <p className="text-xs text-[#5B6B78] mt-1">
+                              Rincian dimensi, indikator, dan pertanyaan yang
+                              digunakan untuk mengukur konstruk penelitian.
+                            </p>
+                          </div>
+
+                          {variable.dimensions.length > 0 ? (
+                            variable.dimensions.map((dimension, dIdx) => (
+                              <div
+                                key={dimension.id}
+                                className="rounded-xl border border-[#DDE3E8] bg-white p-4 space-y-3"
+                              >
+                                <div>
+                                  <span className="text-xs font-bold uppercase tracking-wider text-[#0B6E69]">
+                                    Dimensi {dIdx + 1}
+                                  </span>
+
+                                  <p className="font-semibold text-sm text-[#12202B] mt-1">
+                                    {dimension.name.trim() || '(Belum diisi)'}
+                                  </p>
+                                </div>
+
+                                {dimension.indicators.length > 0 ? (
+                                  dimension.indicators.map((indicator, iIdx) => (
+                                    <div
+                                      key={indicator.id}
+                                      className="ml-3 pl-4 border-l-2 border-[#0B6E69]/30 space-y-2"
+                                    >
+                                      <div>
+                                        <span className="text-xs font-bold text-[#5B6B78]">
+                                          Indikator {dIdx + 1}.{iIdx + 1}
+                                        </span>
+
+                                        <p className="text-sm font-medium text-[#12202B] mt-1">
+                                          {indicator.name.trim() || '(Belum diisi)'}
+                                        </p>
+                                      </div>
+
+                                      <div>
+                                        <span className="text-xs font-semibold text-[#5B6B78]">
+                                          Pertanyaan indikator
+                                        </span>
+
+                                        <ol className="list-decimal pl-5 mt-1 space-y-1 text-sm text-[#12202B]">
+                                          {indicator.questions.map((question, qIdx) => (
+                                            <li key={qIdx}>
+                                              {question.trim() || (
+                                                <span className="italic text-[#5B6B78]">
+                                                  (Belum diisi)
+                                                </span>
+                                              )}
+                                            </li>
+                                          ))}
+                                        </ol>
+                                      </div>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <p className="text-xs italic text-[#5B6B78]">
+                                    Belum ada indikator.
+                                  </p>
+                                )}
+                              </div>
+                            ))
+                          ) : (
+                            <p className="text-sm italic text-[#5B6B78]">
+                              Belum ada dimensi yang ditambahkan.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {variable.isDirect === true && (
+                        <div className="space-y-2 border-t border-[#DDE3E8] pt-4">
+                          <h3 className="text-sm font-bold text-[#12202B]">
+                            Pertanyaan pengukuran langsung
+                          </h3>
+
+                          <ol className="list-decimal pl-5 space-y-1 text-sm text-[#12202B]">
+                            {variable.directQuestions.map((question, qIdx) => (
+                              <li key={qIdx}>
+                                {question.trim() || (
+                                  <span className="italic text-[#5B6B78]">
+                                    (Belum diisi)
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <CheckCircle2
@@ -107,15 +219,18 @@ export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = (
 
                       {variable.isDirect === false && (
                         <div className="space-y-3 pt-1 text-sm text-[#12202B]">
-                          <div>
+                          <div className="space-y-1.5">
                             <span className="block text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
-                              Definisi variabel
+                              {variable.isDirect
+                                ? 'Definisi operasional variabel'
+                                : 'Definisi konseptual variabel'}
                             </span>
-                            <p className="mt-1">
-                              {variable.definition.trim() ? (
-                                variable.definition
-                              ) : (
-                                <span className="text-[#5B6B78] italic">(Belum diisi)</span>
+
+                            <p className="text-sm text-[#12202B] leading-relaxed whitespace-pre-wrap">
+                              {variable.definition.trim() || (
+                                <span className="text-[#5B6B78] italic">
+                                  (Belum diisi)
+                                </span>
                               )}
                             </p>
                           </div>
@@ -153,8 +268,15 @@ export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = (
               </section>
             ))}
           </div>
-
           <div className="flex justify-end pt-2">
+            <button
+              type="button"
+              onClick={() => navigate('daftar-proyek', 'push')}
+              className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-[#0B6E69] hover:bg-[#005450] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
+            >
+              <FolderOpen className="w-4 h-4" />
+              Lihat proyek tersimpan
+            </button>
             <button
               type="button"
               onClick={() => navigate('hasil-survei', 'push_back')}

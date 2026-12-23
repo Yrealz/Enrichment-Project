@@ -24,15 +24,20 @@ import { PanduanKuesionerScreen } from './components/PanduanKuesionerScreen';
 import { AdminDashboardScreen } from './components/AdminDashboardScreen';
 import { guideToLegacyData, legacyDataToGuide } from './services/guideAdapter';
 import { initialGuideData } from './data/initialGuideData';
-
+import { createQuestionnaireProject } from './services/questionnaireProjectService';
 import {
   getResearchMaterials,
   saveResearchMaterials,
 } from './services/researchMaterialService';
+import { mapGoalsToQuestionnaireProject } from './utils/questionnaireProjectMapper';
+import { ProjectListScreen } from './components/ProjectListScreen';
 
-import type { ResearchMaterialsData } from './data/researchMaterials';
-
+import {
+  createDefaultResearchMaterials,
+  type ResearchMaterialsData,
+} from './data/researchMaterials';
 import type { PanduanPageData  } from './types/panduanPage.types';
+// import type { QuestionnaireProjectInput, QuestionInput, ResponseOptionInput, ResponseScaleInput } from './types/questionnaireProject';
 
 import {
   getAdminGuide, 
@@ -44,6 +49,9 @@ import type {
 } from './types/panduan.types';
 
 const AUTH_STORAGE_KEY = 'surveikit_user';
+
+const DEFAULT_RESEARCH_MATERIALS =
+  createDefaultResearchMaterials();
 
 const TOOLKIT_SCREENS: ScreenType[] = [
   'kalkulator-diketahui',
@@ -95,6 +103,36 @@ function readStoredUser(): AuthUser | null {
   return null;
 }
 
+const QUESTIONNAIRE_DRAFT_KEY =
+  'surveikit_questionnaire_draft_v1';
+
+interface QuestionnaireDraft {
+  topic: string;
+  projectDescription: string;
+  objectives: string[];
+  goals: GoalItem[];
+}
+
+function readQuestionnaireDraft(): Partial<QuestionnaireDraft> {
+  if (typeof window === 'undefined') {
+    return {};
+  }
+
+  try {
+    const raw = localStorage.getItem(
+      QUESTIONNAIRE_DRAFT_KEY
+    );
+
+    if (!raw) {
+      return {};
+    }
+
+    return JSON.parse(raw) as Partial<QuestionnaireDraft>;
+  } catch (error) {
+    console.error('Gagal membaca draft proyek:', error);
+    return {};
+  }
+}
 
 const pageVariants = {
   initial: {
@@ -150,6 +188,7 @@ function getInitialScreen(): ScreenType {
     'hasil-survei',
     'hasil-non-survei',
     'langkah-berikutnya',
+    'daftar-proyek',
     'kalkulator-diketahui',
     'kalkulator-tidak-diketahui',
     'panduan-kuesioner',
@@ -170,6 +209,45 @@ export default function App() {
     () => readStoredUser()
   );
 
+  const [initialDraft] = useState<QuestionnaireDraft>(
+    () => {
+      const draft = readQuestionnaireDraft();
+
+      return {
+        topic:
+          typeof draft.topic === 'string'
+            ? draft.topic
+            : 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta',
+
+        projectDescription:
+          typeof draft.projectDescription === 'string'
+            ? draft.projectDescription
+            : '',
+
+        objectives:
+          Array.isArray(draft.objectives) &&
+          draft.objectives.every(
+            (objective) => typeof objective === 'string'
+          )
+            ? draft.objectives
+            : [
+                'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
+              ],
+
+        goals:
+          Array.isArray(draft.goals) && draft.goals.length > 0
+            ? draft.goals
+            : [
+                {
+                  id: 'goal-0',
+                  text: 'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
+                  variables: [createEmptyVariable('0-0')],
+                },
+              ],
+      };
+    }
+  );
+  
   const [guide, setGuide] =
   useState<GuidePageResponse | null>(null);
 
@@ -217,20 +295,96 @@ export default function App() {
     useState<TransitionType>('none');
 
   const [topic, setTopic] = useState<string>(
-    'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta'
+    initialDraft.topic
   );
 
-  const [objectives, setObjectives] = useState<string[]>([
-    'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
+  const [projectDescription, setProjectDescription] =
+  useState<string>(initialDraft.projectDescription);
+
+  const [objectives, setObjectives] = useState<string[]>(
+    initialDraft.objectives
+  );
+
+  const [goals, setGoals] = useState<GoalItem[]>(
+    initialDraft.goals
+  );
+
+  useEffect(() => {
+    const draft: QuestionnaireDraft = {
+      topic,
+      projectDescription,
+      objectives,
+      goals,
+    };
+
+    try {
+      localStorage.setItem(
+        QUESTIONNAIRE_DRAFT_KEY,
+        JSON.stringify(draft)
+      );
+    } catch (error) {
+      console.error(
+        'Gagal menyimpan draft proyek sementara:',
+        error
+      );
+    }
+  }, [
+    topic,
+    projectDescription,
+    objectives,
+    goals,
   ]);
 
-  const [goals, setGoals] = useState<GoalItem[]>(() => [
-    {
-      id: 'goal-0',
-      text: 'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
-      variables: [createEmptyVariable('0-0')],
-    },
-  ]);
+  const [isSavingProject, setIsSavingProject] =
+  useState(false);
+
+  const [projectSaveError, setProjectSaveError] =
+  useState<string | null>(null);
+
+  // const [savedProjectId, setSavedProjectId] = 
+  // useState<number | null>(null);
+
+const handleSaveQuestionnaireProject =
+  async (): Promise<number> => {
+    try {
+      setIsSavingProject(true);
+      setProjectSaveError(null);
+
+      if (!user?.isLoggedIn) {
+        throw new Error(
+          'Silakan login terlebih dahulu untuk menyimpan proyek.'
+        );
+      }
+
+      if (!topic.trim()) {
+        throw new Error('Judul proyek wajib diisi.');
+      }
+
+      const payload = mapGoalsToQuestionnaireProject(
+        topic,
+        projectDescription,
+        goals
+      );
+
+      const savedProject =
+        await createQuestionnaireProject(payload);
+
+      return savedProject.project_id;
+
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Gagal menyimpan proyek kuesioner.';
+
+      setProjectSaveError(message);
+
+      throw error;
+
+    } finally {
+      setIsSavingProject(false);
+    }
+  };
 
   const [materials, setMaterials] =
     useState<ResearchMaterialsData | null>(null);
@@ -346,38 +500,46 @@ export default function App() {
 
   useEffect(() => {
     const valid = objectives
+      .filter((objective) => typeof objective === 'string')
       .map((objective) => objective.trim())
       .filter(Boolean);
 
-    const effective =
-      valid.length > 0
-        ? valid
-        : [
-            'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
-          ];
+      const effective =
+        valid.length > 0
+          ? valid
+          : [
+              'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
+            ];
 
-    setGoals((previousGoals) =>
-      effective.map((text, index) => {
-        const existing = previousGoals[index];
+      setGoals((previousGoals) =>
+        effective.map((text, index) => {
+          const existing = previousGoals[index];
 
-        if (existing) {
+          if (existing) {
+            const existingVariables = Array.isArray(existing.variables)
+              ? existing.variables.filter(Boolean)
+              : [];
+
+            return {
+              ...existing,
+              text,
+              variables:
+                existingVariables.length > 0
+                  ? existingVariables
+                  : [createEmptyVariable(`${index}-0`)],
+            };
+          }
+
           return {
-            ...existing,
+            id: `goal-${index}`,
             text,
+            variables: [
+              createEmptyVariable(`${index}-0`),
+            ],
           };
-        }
-
-        return {
-          id: `goal-${index}`,
-          text,
-          variables: [
-            createEmptyVariable(`${index}-0`),
-          ],
-        };
-      })
-    );
-  }, [objectives]);
-
+        })
+      );
+    }, [objectives]);
 
   const requireToolkitAuth = (
     targetScreen: ScreenType,
@@ -444,6 +606,7 @@ export default function App() {
       'panduan-kuesioner': '#/panduan-kuesioner/proses',
       'kalkulator-diketahui': '#/kalkulator-sampel',
       'kalkulator-tidak-diketahui': '#/kalkulator-sampel',
+      'daftar-proyek': '#/daftar-proyek',
       'hasil-survei': '#/hasil-survei',
       'hasil-non-survei': '#/hasil-non-survei',
       'langkah-berikutnya': '#/langkah-berikutnya',
@@ -695,6 +858,11 @@ export default function App() {
       if (hash === 'langkah-berikutnya') {
         setCurrentScreen('langkah-berikutnya');
       }
+
+      if (hash === 'daftar-proyek'){
+        setCurrentScreen('daftar-proyek');
+        return;
+      }
     };
 
     window.addEventListener(
@@ -820,34 +988,35 @@ export default function App() {
             className="flex-1 flex flex-col w-full"
           >
 
-            {effectiveScreen === 'beranda' && (
-              materials?.beranda ? (
-              <BerandaScreen
-                navigate={navigate}
-                topic={topic}
-                setTopic={setTopic}
-                objectives={objectives}
-                setObjectives={setObjectives}
-                isLoggedIn={Boolean(user?.isLoggedIn)}
-                onOpenToolkit={handleOpenToolkitWithHash}
-                materials={materials?.beranda}
-              />
-              ): (
-                <div>
-                  {materialsLoading
-                    ? 'Memuat materi Beranda...'
-                    : 'Materi Beranda belum tersedia.'}
-                </div>
-              )
-            )}
+          {effectiveScreen === 'beranda' && (
+            <BerandaScreen
+              navigate={navigate}
+              topic={topic}
+              setTopic={setTopic}
+              projectDescription={projectDescription}
+              setProjectDescription={setProjectDescription}
+              objectives={objectives}
+              setObjectives={setObjectives}
+              isLoggedIn={Boolean(user?.isLoggedIn)}
+              onOpenToolkit={handleOpenToolkitWithHash}
+              materials={
+                materials?.beranda ??
+                DEFAULT_RESEARCH_MATERIALS.beranda
+              }
+            />
+          )}
 
             {effectiveScreen === 'hasil-survei' && (
               <HasilSurveiScreen
                 navigate={navigate}
                 topic={topic}
+                projectDescription={projectDescription}
                 goals={goals}
                 setGoals={setGoals}
                 isLoggedIn={Boolean(user?.isLoggedIn)}
+                onSaveProject={handleSaveQuestionnaireProject}
+                isSavingProject={isSavingProject}
+                projectSaveError={projectSaveError}
               />
             )}
 
@@ -855,10 +1024,26 @@ export default function App() {
               <LangkahBerikutnyaScreen
                 navigate={navigate}
                 topic={topic}
+                projectDescription={projectDescription}
                 goals={goals}
               />
             )}
 
+            {effectiveScreen === 'daftar-proyek' && (
+              user?.isLoggedIn ? (
+                <ProjectListScreen
+                  navigate={navigate}
+                />
+              ) : (
+                <LoginScreen
+                  navigate={navigate}
+                  setUser={setUser}
+                  onAuthSuccess={handleAuthSuccess}
+                  authNotice="Silakan login terlebih dahulu untuk melihat proyek penelitian Anda."
+                />
+              )
+            )}
+            
             {effectiveScreen === 'hasil-non-survei' && (
               <HasilNonSurveiScreen
                 navigate={navigate}
@@ -912,7 +1097,6 @@ export default function App() {
                 authNotice={authNotice}
               />
             )}
-
 
             {effectiveScreen === "admin-dashboard" &&
               user?.role === "admin" && (

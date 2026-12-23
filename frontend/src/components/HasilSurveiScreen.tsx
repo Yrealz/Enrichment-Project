@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { GoalItem, ScreenType, TransitionType, Variable } from '../types';
+import { GoalItem, ScreenType, TransitionType, Variable } from '../types/index';
 
 export const DEFAULT_BINARY_OPTIONS = ['Ya', 'Tidak'] as const;
 
@@ -16,20 +16,36 @@ export const createEmptyVariable = (idSuffix?: string): Variable => ({
   id: `var-${Date.now()}-${idSuffix ?? Math.random().toString(36).slice(2, 7)}`,
   name: '',
   isDirect: null,
-  directQuestions: [''],
+
+  directQuestions: ['', '', ''],
   definition: '',
+
   answerType: null,
-  binaryOptions: [DEFAULT_BINARY_OPTIONS[0], DEFAULT_BINARY_OPTIONS[1]],
-  likertEndLabels: [LIKERT_5_POINT_LABELS[0].label, LIKERT_5_POINT_LABELS[4].label],
+
+  binaryOptions: [
+    DEFAULT_BINARY_OPTIONS[0],
+    DEFAULT_BINARY_OPTIONS[1],
+  ],
+
+  likertEndLabels: [
+    LIKERT_5_POINT_LABELS[0].label,
+    LIKERT_5_POINT_LABELS[4].label,
+  ],
+
   indirectQuestions: ['', '', ''],
+  dimensions: [],
 });
 
 interface HasilSurveiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
+  projectDescription: string;
   goals: GoalItem[];
   setGoals: React.Dispatch<React.SetStateAction<GoalItem[]>>;
   isLoggedIn?: boolean;
+  onSaveProject: () => Promise<number>;
+  isSavingProject: boolean;
+  projectSaveError: string | null;
 }
 
 export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
@@ -38,6 +54,9 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
   goals,
   setGoals,
   isLoggedIn = false,
+  onSaveProject,
+  isSavingProject,
+  projectSaveError,
 }) => {
   const currentTopic =
     topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
@@ -195,6 +214,146 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
     );
   };
 
+  const handleAddDimension = (
+    goalIdx: number,
+    varIdx: number
+  ) => {
+    setGoals((prev) =>
+      prev.map((goal, gIdx) => {
+        if (gIdx !== goalIdx) return goal;
+
+        return {
+          ...goal,
+          variables: goal.variables.map((variable, vIdx) => {
+            if (vIdx !== varIdx) return variable;
+
+            return {
+              ...variable,
+              dimensions: [
+                ...variable.dimensions,
+                {
+                  id: crypto.randomUUID(),
+                  name: '',
+                  indicators: [],
+                },
+              ],
+            };
+          }),
+        };
+      })
+    );
+  };
+
+  const handleAddIndicator = (
+    goalIdx: number,
+    varIdx: number,
+    dimensionIdx: number
+  ) => {
+    setGoals((prev) =>
+      prev.map((goal, gIdx) => {
+        if (gIdx !== goalIdx) return goal;
+
+        return {
+          ...goal,
+          variables: goal.variables.map((variable, vIdx) => {
+            if (vIdx !== varIdx) return variable;
+
+            return {
+              ...variable,
+              dimensions: variable.dimensions.map(
+                (dimension, dIdx) => {
+                  if (dIdx !== dimensionIdx) return dimension;
+
+                  return {
+                    ...dimension,
+                    indicators: [
+                      ...dimension.indicators,
+                      {
+                        id: crypto.randomUUID(),
+                        name: '',
+                        questions: ['', '', ''],
+                      },
+                    ],
+                  };
+                }
+              ),
+            };
+          }),
+        };
+      })
+    );
+  };
+
+  const updateDimension = (
+    goalIdx: number,
+    varIdx: number,
+    dimensionIdx: number,
+    name: string
+  ) => {
+    setGoals((prev) =>
+      prev.map((goal, gIdx) => {
+        if (gIdx !== goalIdx) return goal;
+
+        return {
+          ...goal,
+          variables: goal.variables.map((variable, vIdx) => {
+            if (vIdx !== varIdx) return variable;
+
+            return {
+              ...variable,
+              dimensions: variable.dimensions.map(
+                (dimension, dIdx) =>
+                  dIdx === dimensionIdx
+                    ? { ...dimension, name }
+                    : dimension
+              ),
+            };
+          }),
+        };
+      })
+    );
+  };
+
+  const updateIndicator = (
+    goalIdx: number,
+    varIdx: number,
+    dimensionIdx: number,
+    indicatorIdx: number,
+    name: string
+  ) => {
+    setGoals((prev) =>
+      prev.map((goal, gIdx) => {
+        if (gIdx !== goalIdx) return goal;
+
+        return {
+          ...goal,
+          variables: goal.variables.map((variable, vIdx) => {
+            if (vIdx !== varIdx) return variable;
+
+            return {
+              ...variable,
+              dimensions: variable.dimensions.map(
+                (dimension, dIdx) => {
+                  if (dIdx !== dimensionIdx) return dimension;
+
+                  return {
+                    ...dimension,
+                    indicators: dimension.indicators.map(
+                      (indicator, iIdx) =>
+                        iIdx === indicatorIdx
+                          ? { ...indicator, name }
+                          : indicator
+                    ),
+                  };
+                }
+              ),
+            };
+          }),
+        };
+      })
+    );
+  };
+
   const handleLikertEndLabelChange = (
     goalIdx: number,
     varIdx: number,
@@ -221,12 +380,50 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
     );
   };
 
-  const allVariables = goals.flatMap((g) => g.variables);
+  const allVariables = goals.flatMap((goal) =>
+    Array.isArray(goal?.variables)
+      ? goal.variables.filter(
+          (variable): variable is Variable =>
+            variable !== null &&
+            variable !== undefined
+        )
+      : []
+  );
+
   const totalCount = allVariables.length;
+
   const answeredCount = allVariables.filter(
-    (v) => v.name.trim().length > 0 && v.isDirect !== null
+    (variable) =>
+      typeof variable.name === 'string' &&
+      variable.name.trim().length > 0 &&
+      variable.isDirect !== null
   ).length;
+
   const allAnswered = totalCount > 0 && answeredCount === totalCount;
+
+  const handleContinue = async () => {
+    if (!allAnswered || isSavingProject) {
+      return;
+    }
+
+    if (!isLoggedIn) {
+      return;
+    }
+
+    try {
+      // Simpan proyek ke database melalui API.
+      await onSaveProject();
+
+      // Pindah halaman hanya jika penyimpanan berhasil.
+      navigate('langkah-berikutnya', 'push');
+
+    } catch (error) {
+      console.error(
+        'Gagal menyimpan proyek kuesioner:',
+        error
+      );
+    }
+  };
 
   return (
     <div className="w-full bg-[#f6f9ff] text-[#0f1d28] min-h-[calc(100vh-145px)]">
@@ -309,7 +506,12 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
 
             {/* Render card terpisah untuk setiap tujuan */}
             {goals.map((goal, idx) => {
-              const variables = goal.variables;
+              const variables = Array.isArray(goal.variables)
+                ? goal.variables.filter(
+                    (variable): variable is Variable =>
+                      variable !== null && variable !== undefined
+                  )
+                : [];
               const tujuanLabel = goals.length > 1 ? `Tujuan ${idx + 1}` : 'Tujuan Proyek';
 
               return (
@@ -504,6 +706,35 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                     transition={branchTransition}
                                     className="overflow-hidden"
                                   >
+                                                                          {/* Definisi operasional variabel */}
+                                      <div className="pt-3 border-t border-[#DDE3E8]">
+                                        <div className="flex flex-col gap-2">
+                                          <label
+                                            htmlFor={`definition-${goal.id}-${varItem.id}`}
+                                            className="text-sm font-bold text-[#12202B]"
+                                          >
+                                            Definisi operasional variabel
+                                          </label>
+
+                                          <p className="text-xs text-[#5B6B78] leading-relaxed">
+                                            Jelaskan bagaimana variabel diukur secara langsung, termasuk
+                                            dasar pengukuran atau satuan yang digunakan.
+                                          </p>
+
+                                          <textarea
+                                            id={`definition-${goal.id}-${varItem.id}`}
+                                            rows={3}
+                                            value={varItem.definition}
+                                            onChange={(e) =>
+                                              updateVariable(idx, varIdx, {
+                                                definition: e.target.value,
+                                              })
+                                            }
+                                            placeholder="Tuliskan definisi operasional dan cara pengukuran variabel..."
+                                            className="w-full p-3.5 rounded-xl border border-[#DDE3E8] bg-white text-[#12202B] placeholder:text-[#5B6B78]/60 focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:border-[#0B6E69] text-sm md:text-base resize-y transition-all"
+                                          />
+                                        </div>
+                                      </div>
                                     <div className="pt-3 border-t border-[#DDE3E8] space-y-3">
                                       <label
                                         htmlFor={`direct-q-${goal.id}-${varItem.id}-0`}
@@ -511,7 +742,6 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                       >
                                         Pertanyaan untuk variabel ini
                                       </label>
-
                                       <div className="space-y-2.5">
                                         {varItem.directQuestions.map((qVal, qIdx) => (
                                           <div
@@ -551,7 +781,6 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                           </div>
                                         ))}
                                       </div>
-
                                       <div>
                                         <button
                                           type="button"
@@ -589,26 +818,35 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                         </span>
                                       </p>
 
-                                      {/* Step 1: Definisikan variabel ini */}
-                                      <div className="flex flex-col gap-2">
-                                        <label
-                                          htmlFor={`definition-${goal.id}-${varItem.id}`}
-                                          className="text-sm font-bold text-[#12202B]"
-                                        >
-                                          Definisikan variabel ini
-                                        </label>
-                                        <textarea
-                                          id={`definition-${goal.id}-${varItem.id}`}
-                                          rows={3}
-                                          value={varItem.definition}
-                                          onChange={(e) =>
-                                            updateVariable(idx, varIdx, {
-                                              definition: e.target.value,
-                                            })
-                                          }
-                                          placeholder="Jelaskan apa yang dimaksud dengan variabel ini dengan kata-katamu sendiri"
-                                          className="w-full p-3.5 rounded-xl border border-[#DDE3E8] bg-white text-[#12202B] placeholder:text-[#5B6B78]/60 focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:border-[#0B6E69] text-sm md:text-base resize-y transition-all"
-                                        />
+                                      {/* Step 1: Definisi konseptual variabel */}
+                                      <div className="pt-3 border-t border-[#DDE3E8]">
+                                        <div className="flex flex-col gap-2">
+                                          <label
+                                            htmlFor={`definition-${goal.id}-${varItem.id}`}
+                                            className="text-sm font-bold text-[#12202B]"
+                                          >
+                                            Definisi konseptual variabel
+                                          </label>
+
+                                          <p className="text-xs text-[#5B6B78] leading-relaxed">
+                                            Jelaskan konsep atau konstruk yang ingin diteliti berdasarkan
+                                            teori atau referensi penelitian. Konsep ini selanjutnya
+                                            dijabarkan melalui dimensi dan indikator.
+                                          </p>
+
+                                          <textarea
+                                            id={`definition-${goal.id}-${varItem.id}`}
+                                            rows={3}
+                                            value={varItem.definition}
+                                            onChange={(e) =>
+                                              updateVariable(idx, varIdx, {
+                                                definition: e.target.value,
+                                              })
+                                            }
+                                            placeholder="Tuliskan definisi konseptual atau pengertian variabel berdasarkan teori..."
+                                            className="w-full p-3.5 rounded-xl border border-[#DDE3E8] bg-white text-[#12202B] placeholder:text-[#5B6B78]/60 focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:border-[#0B6E69] text-sm md:text-base resize-y transition-all"
+                                          />
+                                        </div>
                                       </div>
 
                                       {/* Step 2: Pilih jenis opsi jawaban */}
@@ -980,19 +1218,38 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
 
               <button
                 type="button"
-                aria-disabled={!allAnswered}
-                onClick={() => {
-                  if (!allAnswered) return;
-                  navigate('langkah-berikutnya', 'push');
-                }}
-                className={`w-full sm:w-auto min-h-[48px] h-12 px-6 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 ${
-                  allAnswered
+                disabled={!allAnswered || isSavingProject || !isLoggedIn}
+                onClick={handleContinue}
+                className={`w-full sm:w-auto min-h-[48px] h-12 px-6 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all ${
+                  allAnswered && !isSavingProject && isLoggedIn
                     ? 'bg-[#0B6E69] hover:bg-[#005450] text-white shadow-sm cursor-pointer'
                     : 'bg-[#DDE3E8] text-[#5B6B78] cursor-not-allowed'
                 }`}
               >
-                <span>Lanjut</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                {projectSaveError && (
+                  <div
+                    role="alert"
+                    className="text-sm text-red-600 mt-2"
+                  >
+                    {projectSaveError}
+                  </div>
+                )}
+                {isSavingProject ? (
+                  <>
+                    <span className="material-symbols-outlined animate-spin">
+                      progress_activity
+                    </span>
+                    <span>Menyimpan proyek...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Lanjut</span>
+                    <span className="material-symbols-outlined text-[18px]">
+                      arrow_forward
+                    </span>
+                  </>
+                )}
+              
               </button>
             </div>
           </div>

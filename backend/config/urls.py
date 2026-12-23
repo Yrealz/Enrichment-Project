@@ -32,4 +32,5 @@ urlpatterns = [
     path('api/', include('survey.urls')),
     path('api/accounts/', include('accounts.urls')),
     path('api/guides/', include('guides.urls')),
+    path('api/questionnaire-projects/', include('questionnaire_projects.urls')),
 ]

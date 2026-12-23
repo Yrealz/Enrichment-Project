@@ -10,6 +10,7 @@ export type ScreenType =
   | 'panduan-kuesioner'
   | 'hasil-non-survei'
   | 'langkah-berikutnya'
+  | 'daftar-proyek'
   | 'kalkulator-diketahui'
   | 'kalkulator-tidak-diketahui'
   | 'admin-dashboard';
@@ -23,16 +24,32 @@ export interface AuthUser {
   role: 'user' | 'admin';
 }
 
+export interface IndicatorDraft {
+  id: string;
+  name: string;
+  questions: string[];
+}
+
+export interface DimensionDraft {
+  id: string;
+  name: string;
+  indicators: IndicatorDraft[];
+}
+
 export interface Variable {
   id: string;
   name: string;
-  isDirect: boolean | null; // true = Ya, false = Tidak, null = not answered
-  directQuestions: string[]; // used when isDirect === true
-  definition: string; // used when isDirect === false
-  answerType: 'binary' | 'likert' | null; // used when isDirect === false
-  binaryOptions: [string, string]; // used when isDirect === false && answerType === 'binary'
-  likertEndLabels: [string, string]; // used when isDirect === false && answerType === 'likert'
-  indirectQuestions: [string, string, string]; // used when isDirect === false
+  isDirect: boolean | null;
+
+  directQuestions: string[];
+  definition: string;
+
+  answerType: 'binary' | 'likert' | null;
+  binaryOptions: [string, string];
+  likertEndLabels: [string, string];
+  indirectQuestions: [string, string, string];
+
+  dimensions: DimensionDraft[];
 }
 
 export interface GoalItem {

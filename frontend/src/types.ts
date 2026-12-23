@@ -1,3 +1,5 @@
+import { GoalItem, Variable } from './types/index';
+
 export type ScreenType =
   | 'beranda'
   | 'hasil-survei'
@@ -11,24 +13,6 @@ export type ScreenType =
   | 'admin-dashboard';
 
 export type TransitionType = 'push' | 'push_back' | 'none';
-
-export interface Variable {
-  id: string;
-  name: string;
-  isDirect: boolean | null; // true = Ya, false = Tidak, null = not answered
-  directQuestions: string[]; // used when isDirect === true
-  definition: string; // used when isDirect === false
-  answerType: 'binary' | 'likert' | null; // used when isDirect === false
-  binaryOptions: [string, string]; // used when isDirect === false && answerType === 'binary'
-  likertEndLabels: [string, string]; // used when isDirect === false && answerType === 'likert'
-  indirectQuestions: [string, string, string]; // used when isDirect === false
-}
-
-export interface GoalItem {
-  id: string;
-  text: string;
-  variables: Variable[];
-}
 
 export interface NavigationContextType {
   currentScreen: ScreenType;

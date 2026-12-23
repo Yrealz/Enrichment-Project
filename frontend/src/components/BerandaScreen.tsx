@@ -7,6 +7,8 @@ interface BerandaScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
   setTopic: (t: string) => void;
+  projectDescription: string;
+  setProjectDescription: (value: string) => void;
   objectives?: string[];
   setObjectives?: (objs: string[]) => void;
   isLoggedIn?: boolean;
@@ -18,6 +20,8 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
   navigate,
   topic,
   setTopic,
+  projectDescription,
+  setProjectDescription,
   objectives,
   setObjectives,
   isLoggedIn = false,
@@ -705,7 +709,26 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     />
                   </div>
 
-                  {/* Field 2: Tujuan Proyek atau Penelitianmu */}
+                  {/* Field 2: Deskripsi Proyek */}
+                  <div className="mb-5">
+                    <label
+                      htmlFor="project-description-input"
+                      className="font-label-md text-sm text-[#0f1d28] font-bold mb-2 block"
+                    >
+                      Deskripsi proyek atau penelitian
+                    </label>
+
+                    <textarea
+                      id="project-description-input"
+                      value={projectDescription}
+                      onChange={(e) => setProjectDescription(e.target.value)}
+                      placeholder="Jelaskan latar belakang singkat, ruang lingkup, atau gambaran penelitianmu..."
+                      rows={3}
+                      className="w-full bg-[#f6f9ff] text-[#0f1d28] text-sm md:text-base rounded-[12px] p-4 font-body-md resize-y outline-none border border-[#DDE3E8] focus:border-[#005450] focus:ring-2 focus:ring-[#005450]/15 shadow-sm transition placeholder:text-[#6e7978]"
+                    />
+                  </div>
+
+                  {/* Field 3: Tujuan Proyek atau Penelitianmu */}
                   <div className="mb-6">
                     <div className="flex items-center justify-between mb-2">
                       <label className="font-label-md text-sm text-[#0f1d28] font-bold block">
@@ -954,7 +977,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                       <span className="material-symbols-outlined text-[24px]">calculate</span>
                     </div>
                     <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28] mb-1">
-                      Kalkulator sampel
+                      Kalkulator Sampel
                     </h3>
                     <p className="font-code-sm text-xs text-[#536161]">
                       Rumus Slovin &amp; Lemeshow
@@ -995,7 +1018,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                       <span className="material-symbols-outlined text-[24px]">verified_user</span>
                     </div>
                     <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28] mb-1">
-                      Cek validitas
+                      Cek Validitas
                     </h3>
                     <p className="font-code-sm text-xs text-[#536161]">
                       Korelasi Pearson / r hitung
@@ -1036,7 +1059,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                       <span className="material-symbols-outlined text-[24px]">sync</span>
                     </div>
                     <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28] mb-1">
-                      Cek reliabilitas
+                      Cek Reliabilitas
                     </h3>
                     <p className="font-code-sm text-xs text-[#536161]">
                       Cronbach's Alpha &gt; 0.60

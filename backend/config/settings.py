@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'survey',
     'accounts',
     'guides',
+    'questionnaire_projects'
 ]
 
 AUTH_USER_MODEL = "accounts.User"
