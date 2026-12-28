@@ -50,94 +50,108 @@ class QuestionnaireQuestionSerializer(serializers.ModelSerializer):
 
 class VariableIndicatorSerializer(serializers.ModelSerializer):
     indicator_id = serializers.IntegerField(read_only=True)
-    questions = QuestionnaireQuestionSerializer(many=True, required=False)
+    dimension_order = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        write_only=True
+    )
+    dimension_id = serializers.IntegerField(
+        read_only=True,
+        allow_null=True
+    )
+    questions = QuestionnaireQuestionSerializer(
+        many=True,
+        required=False
+    )
 
     class Meta:
         model = VariableIndicator
-        fields = ['indicator_id', 'indicator_name', 'display_order', 'questions']
-
-
-class VariableDimensionSerializer(serializers.ModelSerializer):
-    dimension_id = serializers.IntegerField(read_only=True)
-    indicators = VariableIndicatorSerializer(many=True, required=False)
-
-    class Meta:
-        model = VariableDimension
-        fields = ['dimension_id', 'dimension_name', 'display_order', 'indicators']
-
-
-class ResearchVariableSerializer(serializers.ModelSerializer):
-    variable_id = serializers.IntegerField(read_only=True)
-    dimensions = VariableDimensionSerializer(many=True, required=False)
-    response_scale = ResponseScaleSerializer(required=False)
-    questions = QuestionnaireQuestionSerializer(many=True, required=False)
-
-    class Meta:
-        model = ResearchVariable
         fields = [
-            'variable_id', 'variable_code', 'variable_name',
-            'variable_definition', 'measurement_type', 'display_order',
-            'dimensions', 'response_scale', 'questions'
+            'indicator_id',
+            'indicator_name',
+            'display_order',
+            'dimension_id',
+            'dimension_order',
+            'questions',
         ]
 
     def validate(self, attrs):
-        variable_name = attrs.get('variable_name', '').strip()
+        name = attrs.get('indicator_name', '').strip()
 
-        if not variable_name:
+        if not name:
             raise serializers.ValidationError({
-                'variable_name': 'Nama variabel wajib diisi.'
-            })
-
-        measurement_type = attrs.get('measurement_type')
-
-        if measurement_type not in ['direct', 'indirect']:
-            raise serializers.ValidationError({
-                'measurement_type': 'Jenis pengukuran tidak valid.'
+                'indicator_name': 'Nama indikator wajib diisi.'
             })
 
         questions = attrs.get('questions', [])
-        dimensions = attrs.get('dimensions', [])
-
-        direct_question_count = len([
+        valid_questions = [
             question
             for question in questions
             if question.get('question_text', '').strip()
-        ])
+        ]
 
-        indicator_question_count = sum(
-            len([
-                question
-                for question in indicator.get('questions', [])
-                if question.get('question_text', '').strip()
-            ])
-            for dimension in dimensions
-            for indicator in dimension.get('indicators', [])
-        )
-
-        total_questions = (
-            direct_question_count +
-            indicator_question_count
-        )
-
-        if total_questions < 3:
+        if len(valid_questions) < 1:
             raise serializers.ValidationError({
                 'questions': (
-                    'Setiap variabel harus memiliki minimal '
-                    '3 pertanyaan.'
-                )
-            })
-
-        response_scale = attrs.get('response_scale')
-
-        if not response_scale:
-            raise serializers.ValidationError({
-                'response_scale': (
-                    'Jenis skala dan opsi jawaban wajib ditentukan.'
+                    'Setiap indikator wajib memiliki minimal satu pertanyaan.'
                 )
             })
 
         return attrs
 
+
+class VariableDimensionSerializer(serializers.ModelSerializer):
+    dimension_id = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = VariableDimension
+        fields = [
+            'dimension_id',
+            'dimension_name',
+            'display_order',
+        ]
+
+    def validate_dimension_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError(
+                'Nama dimensi wajib diisi apabila dimensi dibuat.'
+            )
+        return value
+
+
+class ResearchVariableSerializer(serializers.ModelSerializer):
+    variable_id = serializers.IntegerField(read_only=True)
+
+    dimensions = VariableDimensionSerializer(
+        many=True,
+        required=False
+    )
+
+    indicators = VariableIndicatorSerializer(
+        many=True,
+        required=False
+    )
+
+    response_scale = ResponseScaleSerializer(required=False)
+    questions = QuestionnaireQuestionSerializer(
+        many=True,
+        required=False
+    )
+
+    class Meta:
+        model = ResearchVariable
+        fields = [
+            'variable_id',
+            'variable_code',
+            'variable_name',
+            'variable_definition',
+            'measurement_type',
+            'display_order',
+            'dimensions',
+            'indicators',
+            'response_scale',
+            'questions',
+        ]
 
 class ProjectObjectiveSerializer(serializers.ModelSerializer):
     objective_id = serializers.IntegerField(read_only=True)
@@ -175,50 +189,90 @@ class QuestionnaireProjectSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         objectives_data = validated_data.pop('objectives', [])
-        project = QuestionnaireProject.objects.create(**validated_data)
+
+        project = QuestionnaireProject.objects.create(
+            **validated_data
+        )
 
         for objective_data in objectives_data:
             variables_data = objective_data.pop('variables', [])
-            objective = ProjectObjective.objects.create(project=project, **objective_data)
+
+            objective = ProjectObjective.objects.create(
+                project=project,
+                **objective_data
+            )
+
             for variable_data in variables_data:
                 dimensions_data = variable_data.pop('dimensions', [])
+                indicators_data = variable_data.pop('indicators', [])
                 scale_data = variable_data.pop('response_scale', None)
                 questions_data = variable_data.pop('questions', [])
-                variable = ResearchVariable.objects.create(objective=objective, **variable_data)
+
+                variable = ResearchVariable.objects.create(
+                    objective=objective,
+                    **variable_data
+                )
+
+                dimensions_by_order = {}
 
                 for dimension_data in dimensions_data:
-                    indicators_data = dimension_data.pop('indicators', [])
-                    dimension = VariableDimension.objects.create(variable=variable, **dimension_data)
-                    for indicator_data in indicators_data:
-                        indicator_questions = indicator_data.pop('questions', [])
-                        indicator = VariableIndicator.objects.create(
-                            variable=variable, dimension=dimension, **indicator_data
+                    dimension = VariableDimension.objects.create(
+                        variable=variable,
+                        **dimension_data
+                    )
+
+                    dimensions_by_order[dimension.display_order] = dimension
+
+                for indicator_data in indicators_data:
+                    indicator_questions = indicator_data.pop(
+                        'questions', []
+                    )
+
+                    dimension_order = indicator_data.pop(
+                        'dimension_order', None
+                    )
+
+                    dimension = (
+                        dimensions_by_order.get(dimension_order)
+                        if dimension_order is not None
+                        else None
+                    )
+
+                    indicator = VariableIndicator.objects.create(
+                        variable=variable,
+                        dimension=dimension,
+                        **indicator_data
+                    )
+
+                    # 3. Setiap pertanyaan terhubung dengan indikator.
+                    for question_data in indicator_questions:
+                        QuestionnaireQuestion.objects.create(
+                            variable=variable,
+                            indicator=indicator,
+                            **question_data
                         )
-                        for question_data in indicator_questions:
-                            question_data.pop('indicator_id', None)
-                            QuestionnaireQuestion.objects.create(
-                                variable=variable, indicator=indicator, **question_data
-                            )
 
                 if scale_data:
                     options_data = scale_data.pop('options', [])
-                    scale = ResponseScale.objects.create(variable=variable, **scale_data)
+
+                    scale = ResponseScale.objects.create(
+                        variable=variable,
+                        **scale_data
+                    )
+
                     ResponseOption.objects.bulk_create([
-                        ResponseOption(scale=scale, **option) for option in options_data
+                        ResponseOption(
+                            scale=scale,
+                            **option
+                        )
+                        for option in options_data
                     ])
 
                 for question_data in questions_data:
-                    indicator_id = question_data.pop('indicator_id', None)
-                    indicator = None
-                    if indicator_id is not None:
-                        indicator = VariableIndicator.objects.filter(
-                            indicator_id=indicator_id, variable=variable
-                        ).first()
-                        if indicator is None:
-                            raise serializers.ValidationError(
-                                {'questions': 'Indikator pertanyaan harus berasal dari variabel yang sama.'}
-                            )
                     QuestionnaireQuestion.objects.create(
-                        variable=variable, indicator=indicator, **question_data
+                        variable=variable,
+                        indicator=None,
+                        **question_data
                     )
+
         return project

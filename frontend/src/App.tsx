@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type {
   AuthUser,
   GoalItem,
+  Variable,
   ScreenType,
   TransitionType,
 } from './types/index';
@@ -134,6 +135,170 @@ function readQuestionnaireDraft(): Partial<QuestionnaireDraft> {
   }
 }
 
+function normalizeGoals(value: unknown): GoalItem[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (goal) =>
+        goal !== null &&
+        typeof goal === 'object'
+    )
+    .map((goal, goalIndex) => {
+      const rawGoal = goal as Partial<GoalItem>;
+
+      const rawVariables = Array.isArray(rawGoal.variables)
+        ? rawGoal.variables
+        : [];
+
+      const variables: Variable[] = rawVariables
+        .filter(
+          (variable) =>
+            variable !== null &&
+            typeof variable === 'object'
+        )
+        .map((item, variableIndex) => {
+          const raw = item as Partial<Variable>;
+          const defaults = createEmptyVariable(
+            `${goalIndex}-${variableIndex}`
+          );
+
+          const dimensions = Array.isArray(raw.dimensions)
+            ? raw.dimensions
+                .filter(
+                  (dimension) =>
+                    dimension !== null &&
+                    typeof dimension === 'object'
+                )
+                .map((dimension, index) => ({
+                  id:
+                    typeof dimension.id === 'string'
+                      ? dimension.id
+                      : `dimension-${goalIndex}-${variableIndex}-${index}`,
+                  name:
+                    typeof dimension.name === 'string'
+                      ? dimension.name
+                      : '',
+                }))
+            : [];
+
+          const indicators = Array.isArray(raw.indicators)
+            ? raw.indicators
+                .filter(
+                  (indicator) =>
+                    indicator !== null &&
+                    typeof indicator === 'object'
+                )
+                .map((indicator, index) => ({
+                  id:
+                    typeof indicator.id === 'string'
+                      ? indicator.id
+                      : `indicator-${goalIndex}-${variableIndex}-${index}`,
+                  name:
+                    typeof indicator.name === 'string'
+                      ? indicator.name
+                      : '',
+                  dimensionId:
+                    typeof indicator.dimensionId === 'string'
+                      ? indicator.dimensionId
+                      : null,
+                  questions: Array.isArray(indicator.questions)
+                    ? indicator.questions.filter(
+                        (question): question is string =>
+                          typeof question === 'string'
+                      )
+                    : [''],
+                }))
+            : [];
+
+          const binaryOptions =
+            Array.isArray(raw.binaryOptions) &&
+            typeof raw.binaryOptions[0] === 'string' &&
+            typeof raw.binaryOptions[1] === 'string'
+              ? [raw.binaryOptions[0], raw.binaryOptions[1]] as [string, string]
+              : defaults.binaryOptions;
+
+          const likertEndLabels =
+            Array.isArray(raw.likertEndLabels) &&
+            typeof raw.likertEndLabels[0] === 'string' &&
+            typeof raw.likertEndLabels[1] === 'string'
+              ? [raw.likertEndLabels[0], raw.likertEndLabels[1]] as [string, string]
+              : defaults.likertEndLabels;
+
+          const indirectQuestions =
+            Array.isArray(raw.indirectQuestions) &&
+            raw.indirectQuestions.length === 3 &&
+            raw.indirectQuestions.every(
+              (question) => typeof question === 'string'
+            )
+              ? raw.indirectQuestions as [string, string, string]
+              : defaults.indirectQuestions;
+
+          return {
+            ...defaults,
+            ...raw,
+
+            id:
+              typeof raw.id === 'string'
+                ? raw.id
+                : defaults.id,
+
+            name:
+              typeof raw.name === 'string'
+                ? raw.name
+                : '',
+
+            isDirect:
+              typeof raw.isDirect === 'boolean'
+                ? raw.isDirect
+                : null,
+
+            definition:
+              typeof raw.definition === 'string'
+                ? raw.definition
+                : '',
+
+            answerType:
+              raw.answerType === 'binary' ||
+              raw.answerType === 'likert'
+                ? raw.answerType
+                : null,
+
+            directQuestions:
+              Array.isArray(raw.directQuestions)
+                ? raw.directQuestions.filter(
+                    (question): question is string =>
+                      typeof question === 'string'
+                  )
+                : defaults.directQuestions,
+
+            binaryOptions,
+            likertEndLabels,
+            indirectQuestions,
+            dimensions,
+            indicators,
+          };
+        });
+
+      return {
+        id:
+          typeof rawGoal.id === 'string'
+            ? rawGoal.id
+            : `goal-${goalIndex}`,
+
+        text:
+          typeof rawGoal.text === 'string'
+            ? rawGoal.text
+            : '',
+
+        variables:
+          variables.length > 0
+            ? variables
+            : [createEmptyVariable(`${goalIndex}-0`)],
+      };
+    });
+}
+
 const pageVariants = {
   initial: {
     opacity: 0,
@@ -234,16 +399,19 @@ export default function App() {
                 'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
               ],
 
-        goals:
-          Array.isArray(draft.goals) && draft.goals.length > 0
-            ? draft.goals
+        goals: (() => {
+          const normalizedGoals = normalizeGoals(draft.goals);
+
+          return normalizedGoals.length > 0
+            ? normalizedGoals
             : [
                 {
                   id: 'goal-0',
                   text: 'Mengetahui apakah terdapat hubungan yang signifikan antara intensitas penggunaan media sosial dengan capaian indeks prestasi mahasiswa',
                   variables: [createEmptyVariable('0-0')],
                 },
-              ],
+              ];
+        })(),
       };
     }
   );

@@ -1,11 +1,6 @@
-
 export type MeasurementType = 'direct' | 'indirect';
 
 export type ScaleType = 'binary' | 'likert' | 'custom';
-
-// ==========================================
-// TIPE INPUT: data yang dikirim ke backend
-// ==========================================
 
 export interface ResponseOptionInput {
   option_label: string;
@@ -30,13 +25,13 @@ export interface QuestionInput {
 export interface IndicatorInput {
   indicator_name: string;
   display_order: number;
+  dimension_order: number | null;
   questions: QuestionInput[];
 }
 
 export interface DimensionInput {
   dimension_name: string;
   display_order: number;
-  indicators: IndicatorInput[];
 }
 
 export interface VariableInput {
@@ -46,6 +41,7 @@ export interface VariableInput {
   measurement_type: MeasurementType;
   display_order: number;
   dimensions: DimensionInput[];
+  indicators: IndicatorInput[];
   response_scale: ResponseScaleInput;
   questions: QuestionInput[];
 }
@@ -62,10 +58,6 @@ export interface QuestionnaireProjectInput {
   project_description: string;
   objectives: ObjectiveInput[];
 }
-
-// ==========================================
-// TIPE RESPONSE: data yang diterima dari backend
-// ==========================================
 
 export interface QuestionnaireQuestionResponse
   extends QuestionInput {
@@ -90,6 +82,7 @@ export interface IndicatorResponse {
   indicator_id: number;
   indicator_name: string;
   display_order: number;
+  dimension_id: number | null;
   questions: QuestionnaireQuestionResponse[];
 }
 
@@ -97,18 +90,18 @@ export interface DimensionResponse {
   dimension_id: number;
   dimension_name: string;
   display_order: number;
-  indicators: IndicatorResponse[];
 }
 
 export interface VariableResponse
   extends Omit<
     VariableInput,
-    'dimensions' | 'questions' | 'response_scale'
+    'dimensions' | 'indicators' | 'questions' | 'response_scale'
   > {
   variable_id: number;
   dimensions: DimensionResponse[];
+  indicators: IndicatorResponse[];
   questions: QuestionnaireQuestionResponse[];
-  response_scale: ResponseScaleResponse;
+  response_scale: ResponseScaleResponse | null;
 }
 
 export interface ObjectiveResponse

@@ -102,14 +102,18 @@ class VariableDimension(models.Model):
 
 class VariableIndicator(models.Model):
     indicator_id = models.BigAutoField(primary_key=True)
-    dimension = models.ForeignKey(
-        VariableDimension, on_delete=models.CASCADE,
-        related_name='indicators', db_column='dimension_id'
-    )
+
     variable = models.ForeignKey(
         ResearchVariable, on_delete=models.CASCADE,
         related_name='indicators', db_column='variable_id'
     )
+
+    dimension = models.ForeignKey(
+        VariableDimension, on_delete=models.SET_NULL,
+        related_name='indicators', db_column='dimension_id',
+        null=True, blank=True
+    )
+
     indicator_name = models.CharField(max_length=255)
     display_order = models.PositiveIntegerField(default=0)
 
@@ -119,7 +123,6 @@ class VariableIndicator(models.Model):
 
     def __str__(self):
         return self.indicator_name
-
 
 class ResponseScale(models.Model):
     SCALE_CHOICES = [

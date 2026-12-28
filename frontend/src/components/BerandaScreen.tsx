@@ -174,7 +174,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs">
                       <div className="flex items-center gap-2.5 text-[#005450] mb-1.5">
                         <span className="material-symbols-outlined text-[20px]">verified_user</span>
-                        <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28]">Cek Validitas dan Reliabiliatas</h3>
+                        <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28]">Cek Validitas dan Reliabilitas</h3>
                       </div>
                       <p className="font-body-sm text-xs text-[#536161] leading-relaxed">
                         Dilengkapi sitasi baku dan langkah pengujian instrumen (validitas Pearson, reliabilitas Alpha, &amp; bebas bias).

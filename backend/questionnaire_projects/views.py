@@ -3,7 +3,6 @@ from rest_framework import generics, permissions
 from .models import QuestionnaireProject
 from .serializers import QuestionnaireProjectSerializer
 
-
 class QuestionnaireProjectListCreateView(
     generics.ListCreateAPIView
 ):
@@ -34,7 +33,8 @@ class QuestionnaireProjectDetailView(
         return QuestionnaireProject.objects.filter(
             user=self.request.user
         ).prefetch_related(
-            'objectives__variables__dimensions__indicators__questions',
+            'objectives__variables__dimensions',
+            'objectives__variables__indicators__questions',
             'objectives__variables__response_scale__options',
             'objectives__variables__questions',
         )

@@ -12,28 +12,23 @@ export const LIKERT_5_POINT_LABELS = [
   { value: 5, label: 'Sangat setuju' },
 ] as const;
 
-export const createEmptyVariable = (idSuffix?: string): Variable => ({
+export const createEmptyVariable = (
+  idSuffix?: string
+): Variable => ({
   id: `var-${Date.now()}-${idSuffix ?? Math.random().toString(36).slice(2, 7)}`,
   name: '',
   isDirect: null,
-
   directQuestions: ['', '', ''],
   definition: '',
-
   answerType: null,
-
-  binaryOptions: [
-    DEFAULT_BINARY_OPTIONS[0],
-    DEFAULT_BINARY_OPTIONS[1],
-  ],
-
+  binaryOptions: ['Ya', 'Tidak'],
   likertEndLabels: [
-    LIKERT_5_POINT_LABELS[0].label,
-    LIKERT_5_POINT_LABELS[4].label,
+    'Sangat tidak setuju',
+    'Sangat setuju',
   ],
-
   indirectQuestions: ['', '', ''],
   dimensions: [],
+  indicators: [],
 });
 
 interface HasilSurveiScreenProps {
@@ -232,9 +227,8 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
               dimensions: [
                 ...variable.dimensions,
                 {
-                  id: crypto.randomUUID(),
+                  id: `dim-${Date.now()}-${Math.random()}`,
                   name: '',
-                  indicators: [],
                 },
               ],
             };
@@ -247,7 +241,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
   const handleAddIndicator = (
     goalIdx: number,
     varIdx: number,
-    dimensionIdx: number
+    dimensionId: string | null = null
   ) => {
     setGoals((prev) =>
       prev.map((goal, gIdx) => {
@@ -260,23 +254,15 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
 
             return {
               ...variable,
-              dimensions: variable.dimensions.map(
-                (dimension, dIdx) => {
-                  if (dIdx !== dimensionIdx) return dimension;
-
-                  return {
-                    ...dimension,
-                    indicators: [
-                      ...dimension.indicators,
-                      {
-                        id: crypto.randomUUID(),
-                        name: '',
-                        questions: ['', '', ''],
-                      },
-                    ],
-                  };
-                }
-              ),
+              indicators: [
+                ...variable.indicators,
+                {
+                  id: `indicator-${Date.now()}-${Math.random()}`,
+                  name: '',
+                  dimensionId,
+                  questions: [''],
+                },
+              ],
             };
           }),
         };
@@ -314,11 +300,45 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
     );
   };
 
+  const handleRemoveDimension = (
+    goalIdx: number,
+    varIdx: number,
+    dimensionId: string
+  ) => {
+    setGoals((prev) =>
+      prev.map((goal, gIdx) =>
+        gIdx !== goalIdx
+          ? goal
+          : {
+              ...goal,
+              variables: goal.variables.map((variable, vIdx) => {
+                if (vIdx !== varIdx) return variable;
+
+                return {
+                  ...variable,
+
+                  // Hapus dimensi yang dipilih.
+                  dimensions: variable.dimensions.filter(
+                    (dimension) => dimension.id !== dimensionId
+                  ),
+
+                  // Lepaskan indikator dari dimensi yang dihapus.
+                  indicators: variable.indicators.map((indicator) =>
+                    indicator.dimensionId === dimensionId
+                      ? { ...indicator, dimensionId: null }
+                      : indicator
+                  ),
+                };
+              }),
+            }
+      )
+    );
+  };
+
   const updateIndicator = (
     goalIdx: number,
     varIdx: number,
-    dimensionIdx: number,
-    indicatorIdx: number,
+    indicatorId: string,
     name: string
   ) => {
     setGoals((prev) =>
@@ -332,26 +352,233 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
 
             return {
               ...variable,
-              dimensions: variable.dimensions.map(
-                (dimension, dIdx) => {
-                  if (dIdx !== dimensionIdx) return dimension;
-
-                  return {
-                    ...dimension,
-                    indicators: dimension.indicators.map(
-                      (indicator, iIdx) =>
-                        iIdx === indicatorIdx
-                          ? { ...indicator, name }
-                          : indicator
-                    ),
-                  };
-                }
+              indicators: variable.indicators.map((indicator) =>
+                indicator.id === indicatorId
+                  ? { ...indicator, name }
+                  : indicator
               ),
             };
           }),
         };
       })
     );
+  };
+
+// Mengubah dimensi yang terhubung dengan indikator.
+const updateIndicatorDimension = (
+  goalIdx: number,
+  varIdx: number,
+  indicatorId: string,
+  dimensionId: string | null
+) => {
+  setGoals((prev) =>
+    prev.map((goal, gIdx) =>
+      gIdx !== goalIdx
+        ? goal
+        : {
+            ...goal,
+            variables: goal.variables.map((variable, vIdx) =>
+              vIdx !== varIdx
+                ? variable
+                : {
+                    ...variable,
+                    indicators: variable.indicators.map((indicator) =>
+                      indicator.id === indicatorId
+                        ? { ...indicator, dimensionId }
+                        : indicator
+                    ),
+                  }
+            ),
+          }
+    )
+  );
+};
+
+// Menambahkan pertanyaan pada indikator.
+const handleAddIndicatorQuestion = (
+  goalIdx: number,
+  varIdx: number,
+  indicatorId: string
+) => {
+  setGoals((prev) =>
+    prev.map((goal, gIdx) =>
+      gIdx !== goalIdx
+        ? goal
+        : {
+            ...goal,
+            variables: goal.variables.map((variable, vIdx) =>
+              vIdx !== varIdx
+                ? variable
+                : {
+                    ...variable,
+                    indicators: variable.indicators.map((indicator) =>
+                      indicator.id === indicatorId
+                        ? {
+                            ...indicator,
+                            questions: [...indicator.questions, ''],
+                          }
+                        : indicator
+                    ),
+                  }
+            ),
+          }
+    )
+  );
+};
+
+// Menghapus indikator.
+const handleRemoveIndicator = (
+  goalIdx: number,
+  varIdx: number,
+  indicatorId: string
+) => {
+  setGoals((prev) =>
+    prev.map((goal, gIdx) =>
+      gIdx !== goalIdx
+        ? goal
+        : {
+            ...goal,
+            variables: goal.variables.map((variable, vIdx) => {
+              if (vIdx !== varIdx) return variable;
+
+              // Minimal satu indikator harus tetap tersedia.
+              if (variable.indicators.length <= 1) return variable;
+
+              return {
+                ...variable,
+                indicators: variable.indicators.filter(
+                  (indicator) => indicator.id !== indicatorId
+                ),
+              };
+            }),
+          }
+    )
+  );
+};
+
+  // Menghapus pertanyaan, tetapi mempertahankan minimal satu input.
+  const handleRemoveIndicatorQuestion = (
+    goalIdx: number,
+    varIdx: number,
+    indicatorId: string,
+    questionIdx: number
+  ) => {
+    setGoals((prev) =>
+      prev.map((goal, gIdx) =>
+        gIdx !== goalIdx
+          ? goal
+          : {
+              ...goal,
+              variables: goal.variables.map((variable, vIdx) =>
+                vIdx !== varIdx
+                  ? variable
+                  : {
+                      ...variable,
+                      indicators: variable.indicators.map((indicator) => {
+                        if (indicator.id !== indicatorId) return indicator;
+                        if (indicator.questions.length <= 1) return indicator;
+
+                        return {
+                          ...indicator,
+                          questions: indicator.questions.filter(
+                            (_, index) => index !== questionIdx
+                          ),
+                        };
+                      }),
+                    }
+              ),
+            }
+      )
+    );
+  };
+
+  const updateIndicatorQuestion = (
+    goalIdx: number,
+    varIdx: number,
+    indicatorId: string,
+    questionIdx: number,
+    value: string
+  ) => {
+    setGoals((prev) =>
+      prev.map((goal, gIdx) => {
+        if (gIdx !== goalIdx) return goal;
+
+        return {
+          ...goal,
+          variables: goal.variables.map((variable, vIdx) => {
+            if (vIdx !== varIdx) return variable;
+
+            return {
+              ...variable,
+              indicators: variable.indicators.map((indicator) => {
+                if (indicator.id !== indicatorId) return indicator;
+
+                const questions = [...indicator.questions];
+                questions[questionIdx] = value;
+
+                return {
+                  ...indicator,
+                  questions,
+                };
+              }),
+            };
+          }),
+        };
+      })
+    );
+  };
+
+  const validateIndirectVariables = (
+    goals: GoalItem[]
+  ): string | null => {
+    for (const goal of goals) {
+      for (const variable of goal.variables) {
+        if (variable.isDirect !== false) continue;
+
+        const dimensions = variable.dimensions ?? [];
+        const indicators = variable.indicators ?? [];
+
+        // Dimensi opsional, tetapi jika dibuat harus memiliki nama.
+        for (const dimension of dimensions) {
+          if (!dimension.name.trim()) {
+            return `Nama dimensi pada variabel "${variable.name}" wajib diisi.`;
+          }
+        }
+
+        // Variabel tidak langsung harus memiliki minimal satu indikator.
+        if (indicators.length === 0) {
+          return `Variabel "${variable.name}" wajib memiliki minimal satu indikator.`;
+        }
+
+        for (const indicator of indicators) {
+          if (!indicator.name.trim()) {
+            return `Nama indikator pada variabel "${variable.name}" wajib diisi.`;
+          }
+
+          const hasValidQuestion = indicator.questions.some(
+            (question) =>
+              typeof question === 'string' &&
+              question.trim().length > 0
+          );
+
+          if (!hasValidQuestion) {
+            return `Indikator "${indicator.name}" wajib memiliki minimal satu pertanyaan.`;
+          }
+
+          if (
+            indicator.dimensionId !== null &&
+            !dimensions.some(
+              (dimension) =>
+                dimension.id === indicator.dimensionId
+            )
+          ) {
+            return `Dimensi untuk indikator "${indicator.name}" tidak ditemukan.`;
+          }
+        }
+      }
+    }
+
+    return null;
   };
 
   const handleLikertEndLabelChange = (
@@ -585,7 +812,22 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                           likertEnds[0].trim() || LIKERT_5_POINT_LABELS[0].label;
                         const likertDisplay1 =
                           likertEnds[1].trim() || LIKERT_5_POINT_LABELS[4].label;
+                        const dimensions = Array.isArray(varItem.dimensions)
+                          ? varItem.dimensions
+                          : [];
 
+                        const indicators = Array.isArray(varItem.indicators)
+                          ? varItem.indicators
+                          : [];
+
+                        const directQuestions = Array.isArray(varItem.directQuestions)
+                          ? varItem.directQuestions
+                          : [];
+
+                        const safeIndicatorQuestions = (indicator: typeof indicators[number]) =>
+                          Array.isArray(indicator.questions)
+                            ? indicator.questions
+                            : [];
                         return (
                           <div
                             key={varItem.id}
@@ -706,7 +948,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                     transition={branchTransition}
                                     className="overflow-hidden"
                                   >
-                                                                          {/* Definisi operasional variabel */}
+                                      {/* Definisi operasional variabel */}
                                       <div className="pt-3 border-t border-[#DDE3E8]">
                                         <div className="flex flex-col gap-2">
                                           <label
@@ -743,7 +985,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                         Pertanyaan untuk variabel ini
                                       </label>
                                       <div className="space-y-2.5">
-                                        {varItem.directQuestions.map((qVal, qIdx) => (
+                                        {directQuestions.map((qVal, qIdx) => (
                                           <div
                                             key={qIdx}
                                             className="flex items-center gap-2"
@@ -764,7 +1006,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                               placeholder="Tulis pertanyaanmu di sini"
                                               className="flex-1 min-w-0 min-h-[44px] h-11 px-4 rounded-xl border border-[#DDE3E8] bg-white text-[#12202B] placeholder:text-[#5B6B78]/60 focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:border-[#0B6E69] text-sm md:text-base transition-all"
                                             />
-                                            {varItem.directQuestions.length > 1 && (
+                                            {directQuestions.length > 1 && (
                                               <button
                                                 type="button"
                                                 aria-label="Hapus pertanyaan"
@@ -849,7 +1091,293 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                         </div>
                                       </div>
 
-                                      {/* Step 2: Pilih jenis opsi jawaban */}
+                                      {/* Step 2: Dimensi dan Indikator Variabel Tidak Langsung */}
+                                      <div className="space-y-5 border-t pt-5">
+
+                                        {/* BAGIAN DIMENSI - OPSIONAL */}
+                                        <section className="space-y-3">
+                                          <div>
+                                            <h4 className="text-sm font-bold text-[#12202B]">
+                                              Kerangka Dimensi (Opsional)
+                                            </h4>
+
+                                            <p className="text-xs text-[#64748B] mt-1">
+                                              Dimensi digunakan untuk mengelompokkan indikator.
+                                              Kamu dapat mengosongkan bagian ini jika penelitian
+                                              tidak menggunakan dimensi.
+                                            </p>
+                                          </div>
+
+                                          {dimensions.map((dimension, dimensionIdx) => (
+                                            <div
+                                              key={dimension.id}
+                                              className="rounded-xl border border-[#DDE3E8] bg-white p-4 space-y-3"
+                                            >
+                                              {/* Header dimensi */}
+                                              <div className="flex items-center justify-between gap-3">
+                                                <label
+                                                  htmlFor={`dimension-${goal.id}-${varItem.id}-${dimension.id}`}
+                                                  className="text-sm font-bold text-[#0B6E69]"
+                                                >
+                                                  Dimensi {dimensionIdx + 1}
+                                                </label>
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    handleRemoveDimension(
+                                                      idx,
+                                                      varIdx,
+                                                      dimension.id
+                                                    )
+                                                  }
+                                                  title={`Hapus dimensi ${dimensionIdx + 1}`}
+                                                  aria-label={`Hapus dimensi ${dimensionIdx + 1}`}
+                                                  className="min-h-[36px] px-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                >
+                                                  <span className="material-symbols-outlined text-[15px] align-middle mr-1">
+                                                    delete
+                                                  </span>
+                                                  Hapus
+                                                </button>
+                                              </div>
+
+                                              {/* Input nama dimensi */}
+                                              <input
+                                                id={`dimension-${goal.id}-${varItem.id}-${dimension.id}`}
+                                                type="text"
+                                                value={dimension.name}
+                                                onChange={(e) =>
+                                                  updateDimension(
+                                                    idx,
+                                                    varIdx,
+                                                    dimensionIdx,
+                                                    e.target.value
+                                                  )
+                                                }
+                                                placeholder="Tuliskan nama dimensi..."
+                                                className="w-full min-h-[44px] px-3.5 rounded-lg border border-[#DDE3E8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6E69]"
+                                              />
+                                            </div>
+                                          ))}
+
+                                          <button
+                                            type="button"
+                                            onClick={() => handleAddDimension(idx, varIdx)}
+                                            className="w-full min-h-[44px] rounded-xl border-2 border-dashed border-[#0B6E69]/40 p-3 text-sm font-semibold text-[#0B6E69] hover:bg-[#E3F2F1]/50 transition-colors"
+                                          >
+                                            <span className="material-symbols-outlined text-[17px] align-middle mr-1">
+                                              add
+                                            </span>
+                                            Tambah dimensi
+                                          </button>
+                                        </section>
+
+                                        {/* BAGIAN INDIKATOR - WAJIB */}
+                                        <section className="space-y-4 border-t border-[#DDE3E8] pt-5">
+                                          <div className="flex flex-col gap-1">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <h4 className="text-sm font-bold text-[#12202B]">
+                                                Indikator dan Pertanyaan
+                                              </h4>
+
+                                              <span className="rounded-full bg-[#E3F2F1] px-2.5 py-1 text-xs font-semibold text-[#0B6E69]">
+                                                {indicators.length} Indikator
+                                              </span>
+                                            </div>
+
+                                            <p className="text-xs text-[#64748B]">
+                                              Tambahkan minimal satu indikator. Setiap indikator
+                                              wajib memiliki minimal satu pertanyaan kuesioner.
+                                            </p>
+                                          </div>
+
+                                          {indicators.map((indicator, indicatorIdx) => (
+                                            <div
+                                              key={indicator.id}
+                                              className="rounded-xl border border-[#DDE3E8] bg-[#F8FAFC] p-4 space-y-3"
+                                            >
+                                              {/* Header indikator */}
+                                              <div className="flex items-center justify-between gap-3">
+                                                <span className="text-sm font-bold text-[#0B6E69]">
+                                                  Indikator {indicatorIdx + 1}
+                                                </span>
+
+                                                {indicators.length > 1 && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      handleRemoveIndicator(
+                                                        idx,
+                                                        varIdx,
+                                                        indicator.id
+                                                      )
+                                                    }
+                                                    className="min-h-[36px] px-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg"
+                                                  >
+                                                    <span className="material-symbols-outlined text-[15px] align-middle mr-1">
+                                                      delete
+                                                    </span>
+                                                    Hapus
+                                                  </button>
+                                                )}
+                                              </div>
+
+                                              {/* Nama indikator */}
+                                              <div className="space-y-1.5">
+                                                <label
+                                                  htmlFor={`indicator-${goal.id}-${indicator.id}`}
+                                                  className="block text-xs font-semibold text-[#536161]"
+                                                >
+                                                  Nama indikator
+                                                </label>
+
+                                                <input
+                                                  id={`indicator-${goal.id}-${indicator.id}`}
+                                                  type="text"
+                                                  value={indicator.name}
+                                                  onChange={(e) =>
+                                                    updateIndicator(
+                                                      idx,
+                                                      varIdx,
+                                                      indicator.id,
+                                                      e.target.value
+                                                    )
+                                                  }
+                                                  placeholder="Contoh: Frekuensi penggunaan media sosial"
+                                                  className="w-full min-h-[44px] px-3.5 rounded-lg border border-[#DDE3E8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6E69]"
+                                                />
+                                              </div>
+
+                                              {/* Hubungan indikator dengan dimensi */}
+                                              <div className="space-y-1.5">
+                                                <label
+                                                  htmlFor={`indicator-dimension-${goal.id}-${indicator.id}`}
+                                                  className="block text-xs font-semibold text-[#536161]"
+                                                >
+                                                  Kelompok dimensi
+                                                </label>
+
+                                                <select
+                                                  id={`indicator-dimension-${goal.id}-${indicator.id}`}
+                                                  value={indicator.dimensionId ?? ""}
+                                                  onChange={(e) =>
+                                                    updateIndicatorDimension(
+                                                      idx,
+                                                      varIdx,
+                                                      indicator.id,
+                                                      e.target.value || null
+                                                    )
+                                                  }
+                                                  className="w-full min-h-[44px] px-3.5 rounded-lg border border-[#DDE3E8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6E69]"
+                                                >
+                                                  <option value="">
+                                                    Tanpa dimensi
+                                                  </option>
+
+                                                  {dimensions.map((dimension, dimensionIdx) => (
+                                                    <option
+                                                      key={dimension.id}
+                                                      value={dimension.id}
+                                                      disabled={!dimension.name.trim()}
+                                                    >
+                                                      {dimension.name.trim() ||
+                                                        `Dimensi ${dimensionIdx + 1} (belum diisi)`}
+                                                    </option>
+                                                  ))}
+                                                </select>
+
+                                                <p className="text-[11px] text-[#64748B]">
+                                                  Pilih dimensi jika indikator ini termasuk dalam
+                                                  dimensi tertentu. Jika tidak, pilih Tanpa dimensi.
+                                                </p>
+                                              </div>
+
+                                              {/* Pertanyaan indikator */}
+                                              <div className="space-y-2 border-t border-[#DDE3E8] pt-3">
+                                                <label className="block text-xs font-semibold text-[#536161]">
+                                                  Pertanyaan indikator (minimal 1)
+                                                </label>
+
+                                                {safeIndicatorQuestions(indicator).map((question, questionIdx) => (
+                                                  <div
+                                                    key={questionIdx}
+                                                    className="flex items-center gap-2"
+                                                  >
+                                                    <input
+                                                      type="text"
+                                                      value={question}
+                                                      onChange={(e) =>
+                                                        updateIndicatorQuestion(
+                                                          idx,
+                                                          varIdx,
+                                                          indicator.id,
+                                                          questionIdx,
+                                                          e.target.value
+                                                        )
+                                                      }
+                                                      placeholder={`Tuliskan pertanyaan ${questionIdx + 1}...`}
+                                                      aria-label={`Pertanyaan ${questionIdx + 1} untuk indikator ${indicatorIdx + 1}`}
+                                                      className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-lg border border-[#DDE3E8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0B6E69]"
+                                                    />
+
+                                                    {safeIndicatorQuestions(indicator).length > 1 && (
+                                                      <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                          handleRemoveIndicatorQuestion(
+                                                            idx,
+                                                            varIdx,
+                                                            indicator.id,
+                                                            questionIdx
+                                                          )
+                                                        }
+                                                        aria-label="Hapus pertanyaan"
+                                                        className="min-w-[40px] min-h-[44px] rounded-lg border border-[#DDE3E8] bg-white text-[#64748B] hover:text-red-600"
+                                                      >
+                                                        <span className="material-symbols-outlined text-[18px]">
+                                                          close
+                                                        </span>
+                                                      </button>
+                                                    )}
+                                                  </div>
+                                                ))}
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    handleAddIndicatorQuestion(
+                                                      idx,
+                                                      varIdx,
+                                                      indicator.id
+                                                    )
+                                                  }
+                                                  className="min-h-[40px] text-sm font-semibold text-[#0B6E69] hover:text-[#005450]"
+                                                >
+                                                  <span className="material-symbols-outlined text-[17px] align-middle mr-1">
+                                                    add
+                                                  </span>
+                                                  Tambah pertanyaan
+                                                </button>
+                                              </div>
+                                            </div>
+                                          ))}
+
+                                          {/* Tambah indikator */}
+                                          <button
+                                            type="button"
+                                            onClick={() => handleAddIndicator(idx, varIdx, null)}
+                                            className="w-full min-h-[46px] rounded-xl border-2 border-dashed border-[#0B6E69]/40 p-3 text-sm font-semibold text-[#0B6E69] hover:bg-[#E3F2F1]/50 transition-colors"
+                                          >
+                                            <span className="material-symbols-outlined text-[17px] align-middle mr-1">
+                                              add
+                                            </span>
+                                            Tambah indikator
+                                          </button>
+                                        </section>
+                                      </div>
+
+                                      {/* Step 3: Pilih jenis opsi jawaban */}
                                       <fieldset className="flex flex-col gap-2 border-none p-0 m-0">
                                         <legend className="text-sm font-bold text-[#12202B] mb-2 p-0">
                                           Pilih jenis opsi jawaban
@@ -1066,115 +1594,6 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                           </div>
                                         </div>
                                       )}
-
-                                      {/* Step 3: Buat 3 pertanyaan berdasarkan variabel ini */}
-                                      <div className="space-y-3">
-                                        <div className="space-y-1">
-                                          <span className="block text-sm font-bold text-[#12202B]">
-                                            Buat 3 pertanyaan berdasarkan variabel ini
-                                          </span>
-                                          {isIndirectLocked && (
-                                            <p
-                                              id={lockHintId}
-                                              className="text-xs text-[#5B6B78]"
-                                            >
-                                              Pilih jenis opsi jawaban terlebih dahulu.
-                                            </p>
-                                          )}
-                                        </div>
-
-                                        <div className="space-y-4">
-                                          {([0, 1, 2] as const).map((qIdx) => {
-                                            const inputId = `indirect-q-${goal.id}-${varItem.id}-${qIdx}`;
-                                            return (
-                                              <div
-                                                key={qIdx}
-                                                className="space-y-2"
-                                              >
-                                                <label
-                                                  htmlFor={inputId}
-                                                  className="block text-xs font-bold text-[#12202B]"
-                                                >
-                                                  Pertanyaan {qIdx + 1}
-                                                </label>
-                                                <input
-                                                  id={inputId}
-                                                  type="text"
-                                                  disabled={isIndirectLocked}
-                                                  aria-describedby={
-                                                    isIndirectLocked ? lockHintId : undefined
-                                                  }
-                                                  value={varItem.indirectQuestions[qIdx]}
-                                                  onChange={(e) =>
-                                                    handleIndirectQuestionChange(
-                                                      idx,
-                                                      varIdx,
-                                                      qIdx,
-                                                      e.target.value
-                                                    )
-                                                  }
-                                                  placeholder="Tulis pertanyaan yang mengukur variabel ini"
-                                                  className={`w-full min-h-[44px] h-11 px-4 rounded-xl border text-sm md:text-base transition-all ${
-                                                    isIndirectLocked
-                                                      ? 'border-[#DDE3E8] bg-[#F4F6F8] text-[#5B6B78] cursor-not-allowed placeholder:text-[#5B6B78]/50'
-                                                      : 'border-[#DDE3E8] bg-white text-[#12202B] placeholder:text-[#5B6B78]/60 focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:border-[#0B6E69]'
-                                                  }`}
-                                                />
-
-                                                {/* Read-only preview of answer options */}
-                                                {varItem.answerType === 'binary' && (
-                                                  <div
-                                                    aria-label="Pratinjau opsi jawaban pilihan biner"
-                                                    className="flex flex-wrap items-center gap-2 pt-0.5"
-                                                  >
-                                                    <span className="inline-flex items-center px-3.5 py-1 rounded-full border border-[#DDE3E8] bg-white text-xs font-semibold text-[#5B6B78]">
-                                                      {binaryDisplay0}
-                                                    </span>
-                                                    <span className="inline-flex items-center px-3.5 py-1 rounded-full border border-[#DDE3E8] bg-white text-xs font-semibold text-[#5B6B78]">
-                                                      {binaryDisplay1}
-                                                    </span>
-                                                  </div>
-                                                )}
-
-                                                {varItem.answerType === 'likert' && (
-                                                  <div
-                                                    aria-label="Pratinjau opsi jawaban skala Likert 1 sampai 5"
-                                                    className="pt-1 space-y-1.5"
-                                                  >
-                                                    <div className="flex items-center justify-between gap-2 max-w-[360px]">
-                                                      {LIKERT_5_POINT_LABELS.map((item) => {
-                                                        const tooltipLabel =
-                                                          item.value === 1
-                                                            ? likertDisplay0
-                                                            : item.value === 5
-                                                            ? likertDisplay1
-                                                            : item.label;
-                                                        return (
-                                                          <div
-                                                            key={item.value}
-                                                            className="flex flex-col items-center"
-                                                            title={tooltipLabel}
-                                                          >
-                                                            <span className="w-8 h-8 rounded-full border border-[#DDE3E8] bg-white text-xs font-bold text-[#5B6B78] flex items-center justify-center">
-                                                              {item.value}
-                                                            </span>
-                                                          </div>
-                                                        );
-                                                      })}
-                                                    </div>
-                                                    <div className="flex items-center justify-between gap-4 max-w-[360px] text-[11px] text-[#5B6B78]">
-                                                      <span>{likertDisplay0}</span>
-                                                      <span className="text-right">
-                                                        {likertDisplay1}
-                                                      </span>
-                                                    </div>
-                                                  </div>
-                                                )}
-                                              </div>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
                                     </div>
                                   </motion.div>
                                 )}

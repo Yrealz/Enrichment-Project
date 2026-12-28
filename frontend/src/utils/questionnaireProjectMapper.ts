@@ -8,6 +8,7 @@ import type {
   ResponseOptionInput,
   ResponseScaleInput,
   DimensionInput,
+  IndicatorInput,
 } from '../types/questionnaireProject';
 
 const cleanQuestions = (
@@ -25,20 +26,41 @@ const cleanQuestions = (
 function mapDimensions(
   variable: Variable
 ): DimensionInput[] {
-  return variable.dimensions
+  return (variable.dimensions ?? [])
     .filter((dimension) => dimension.name.trim())
-    .map((dimension, dimensionIndex) => ({
+    .map((dimension, index) => ({
       dimension_name: dimension.name.trim(),
-      display_order: dimensionIndex + 1,
-
-      indicators: dimension.indicators
-        .filter((indicator) => indicator.name.trim())
-        .map((indicator, indicatorIndex) => ({
-          indicator_name: indicator.name.trim(),
-          display_order: indicatorIndex + 1,
-          questions: cleanQuestions(indicator.questions),
-        })),
+      display_order: index + 1,
     }));
+}
+
+function mapIndicators(
+  variable: Variable
+): IndicatorInput[] {
+  return (variable.indicators ?? []).map(
+    (indicator, index) => {
+      const dimensions = Array.isArray(variable.dimensions)
+        ? variable.dimensions
+        : [];
+
+      const dimensionIndex = indicator.dimensionId
+        ? dimensions.findIndex(
+            (dimension) =>
+              dimension.id === indicator.dimensionId
+          )
+        : -1;
+
+      return {
+        indicator_name: indicator.name.trim(),
+        display_order: index + 1,
+        dimension_order:
+          dimensionIndex >= 0
+            ? dimensionIndex + 1
+            : null,
+        questions: cleanQuestions(indicator.questions ?? []),
+      };
+    }
+  );
 }
 
 function mapResponseScale(
@@ -147,20 +169,21 @@ function mapVariable(
 
   const questions =
     measurementType === 'direct'
-      ? cleanQuestions(variable.directQuestions)
-      : cleanQuestions([...variable.indirectQuestions]);
+      ? cleanQuestions(
+          Array.isArray(variable.directQuestions)
+            ? variable.directQuestions
+            : []
+        )
+      : [];
 
   const dimensions = mapDimensions(variable);
+  const indicators = mapIndicators(variable);
 
-  const indicatorQuestionCount = dimensions.reduce(
-    (total, dimension) => {
+  const indicatorQuestionCount = indicators.reduce(
+    (indicatorTotal, indicator) => {
       return (
-        total +
-        dimension.indicators.reduce(
-          (indicatorTotal, indicator) =>
-            indicatorTotal + indicator.questions.length,
-          0
-        )
+        indicatorTotal +
+        (indicator.questions?.length ?? 0)
       );
     },
     0
@@ -175,16 +198,38 @@ function mapVariable(
     );
   }
 
-  if (
-    measurementType === 'indirect' &&
-    dimensions.length > 0 &&
-    dimensions.some(
-      (dimension) => dimension.indicators.length === 0
-    )
-  ) {
-    throw new Error(
-      `Setiap dimensi variabel ${variable.name} harus memiliki indikator.`
-    );
+  if (measurementType === 'indirect') {
+    if (indicators.length === 0) {
+      throw new Error(
+        `Variabel "${variable.name}" wajib memiliki minimal satu indikator.`
+      );
+    }
+
+    for (const indicator of indicators) {
+      if (!indicator.indicator_name) {
+        throw new Error(
+          `Nama indikator pada variabel "${variable.name}" wajib diisi.`
+        );
+      }
+
+      if (indicator.questions.length === 0) {
+        throw new Error(
+          `Indikator "${indicator.indicator_name}" wajib memiliki minimal satu pertanyaan.`
+        );
+      }
+
+      if (
+        indicator.dimension_order !== null &&
+        !dimensions.some(
+          (dimension) =>
+            dimension.display_order === indicator.dimension_order
+        )
+      ) {
+        throw new Error(
+          `Dimensi untuk indikator "${indicator.indicator_name}" tidak valid.`
+        );
+      }
+    }
   }
 
   const responseScale = mapResponseScale(variable);
@@ -196,7 +241,8 @@ function mapVariable(
     measurement_type: measurementType,
     display_order: variableIndex + 1,
     dimensions,
-    response_scale: responseScale,
+    indicators,
+    response_scale: mapResponseScale(variable),
     questions,
   };
 }

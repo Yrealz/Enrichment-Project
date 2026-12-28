@@ -28,12 +28,12 @@ export interface IndicatorDraft {
   id: string;
   name: string;
   questions: string[];
+  dimensionId: string | null;
 }
 
 export interface DimensionDraft {
   id: string;
   name: string;
-  indicators: IndicatorDraft[];
 }
 
 export interface Variable {
@@ -50,6 +50,8 @@ export interface Variable {
   indirectQuestions: [string, string, string];
 
   dimensions: DimensionDraft[];
+
+  indicators: IndicatorDraft[];
 }
 
 export interface GoalItem {
