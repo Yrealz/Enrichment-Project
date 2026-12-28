@@ -245,7 +245,7 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({
 
   return (
     <div
-      className={`rounded-[14px] border p-4 space-y-1.5 ${styles.container}`}
+      className={`h-full flex flex-col rounded-[14px] border p-4 space-y-1.5 ${styles.container}`}
     >
       <div className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${styles.badge}`}>
         <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -277,7 +277,7 @@ export const AvoidCard: React.FC<AvoidCardItem> = ({
   whyProblematic,
 }) => {
   return (
-    <div className="bg-[#FCEBE3] text-[#8A3B12] rounded-[16px] border border-[#8A3B12]/20 p-5 flex flex-col gap-2.5">
+    <div className="h-full bg-[#FCEBE3] text-[#8A3B12] rounded-[16px] border border-[#8A3B12]/20 p-5 flex flex-col gap-2.5">
       <div className="flex items-start gap-2">
         <XCircle className="w-5 h-5 shrink-0 mt-0.5 text-[#8A3B12]" aria-hidden="true" />
         <h4 className="text-[15px] font-bold leading-snug">{title}</h4>

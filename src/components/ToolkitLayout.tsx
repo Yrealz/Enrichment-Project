@@ -10,6 +10,36 @@ import {
   createInitialAnalysisState,
   QuestionnaireAnalysisState,
 } from './InstrumentCalculatorSection';
+import { ProjectLaunchTarget, RiwayatProyekPage } from './RiwayatProyekPage';
+import type { ProjectStatus, SurveyProject } from '../types/project';
+
+export interface ToolkitProjectContext {
+  projects: SurveyProject[];
+  activeProjectId: string | null;
+  activeProjectTitle: string | null;
+  onOpenProject: (project: SurveyProject, target?: ProjectLaunchTarget) => void;
+  onCreateProject: (payload: {
+    title: string;
+    topic: string;
+    objective: string;
+    status: ProjectStatus;
+    notes: string;
+  }) => SurveyProject;
+  onSaveCurrentWorkspaceAsProject: () => void;
+  onDuplicateProject: (projectId: string) => SurveyProject | null;
+  onUpdateProjectMeta: (
+    projectId: string,
+    updates: { title: string; notes: string; status: ProjectStatus }
+  ) => void;
+  onDeleteProject: (projectId: string) => void;
+  onAddManualActivity: (projectId: string, title: string, description: string) => void;
+  onResetDemoProjects: () => void;
+  onRecordInstrumentActivity: (
+    mode: 'cek-validitas' | 'cek-reliabilitas',
+    summaryText: string,
+    metadata?: Record<string, string | number>
+  ) => void;
+}
 
 export interface ToolkitLayoutProps {
   children: (onSelectTab: (tab: ToolkitTabId) => void) => React.ReactNode;
@@ -20,6 +50,9 @@ export interface ToolkitLayoutProps {
   };
   isAdmin?: boolean;
   onEditAsAdmin?: () => void;
+  analysisState?: QuestionnaireAnalysisState;
+  onChangeAnalysisState?: React.Dispatch<React.SetStateAction<QuestionnaireAnalysisState>>;
+  projectContext?: ToolkitProjectContext;
 }
 
 interface SidebarItemDef {
@@ -35,6 +68,17 @@ interface SidebarGroupDef {
 }
 
 const SIDEBAR_GROUPS: SidebarGroupDef[] = [
+  {
+    title: 'MANAJEMEN PROYEK',
+    items: [
+      {
+        id: 'riwayat-proyek',
+        tabKey: 'riwayat-proyek',
+        label: 'Riwayat proyek',
+        isFunctional: true,
+      },
+    ],
+  },
   {
     title: 'PERANCANGAN & UJI INSTRUMEN',
     items: [
@@ -66,11 +110,15 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
   instrumentQualityData,
   isAdmin = false,
   onEditAsAdmin,
+  analysisState: externalAnalysisState,
+  onChangeAnalysisState: externalOnChangeAnalysisState,
+  projectContext,
 }) => {
   const qualityStore = instrumentQualityData ?? INSTRUMENT_QUALITY_DATA;
   const getTabFromHash = useCallback((): ToolkitTabId | null => {
     if (typeof window === 'undefined') return null;
     const cleanHash = window.location.hash.replace(/^#\/?/, '').trim();
+    if (cleanHash === 'riwayat-proyek') return 'riwayat-proyek';
     if (cleanHash === 'cek-validitas') return 'cek-validitas';
     if (cleanHash === 'cek-reliabilitas') return 'cek-reliabilitas';
     if (cleanHash === 'kalkulator-sampel') return 'kalkulator-sampel';
@@ -80,15 +128,18 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
   const [activeTab, setActiveTab] = useState<ToolkitTabId>(() => {
     if (typeof window !== 'undefined') {
       const cleanHash = window.location.hash.replace(/^#\/?/, '').trim();
+      if (cleanHash === 'riwayat-proyek') return 'riwayat-proyek';
       if (cleanHash === 'cek-validitas') return 'cek-validitas';
       if (cleanHash === 'cek-reliabilitas') return 'cek-reliabilitas';
       if (cleanHash === 'kalkulator-sampel') return 'kalkulator-sampel';
     }
     return initialTab;
   });
-  const [analysisState, setAnalysisState] = useState<QuestionnaireAnalysisState>(
+  const [internalAnalysisState, setInternalAnalysisState] = useState<QuestionnaireAnalysisState>(
     createInitialAnalysisState
   );
+  const analysisState = externalAnalysisState ?? internalAnalysisState;
+  const setAnalysisState = externalOnChangeAnalysisState ?? setInternalAnalysisState;
   const shouldReduceMotion = useReducedMotion();
 
   // Sync state from hash on mount and hash change
@@ -162,7 +213,7 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
         {/* Desktop Left Sidebar (>= 900px, fixed 280px wide) */}
         <aside
           aria-label="Navigasi Menu Toolkit"
-          className="hidden min-[900px]:block fixed top-[72px] left-0 bottom-0 w-[280px] bg-white border-r border-[#DDE3E8] py-6 px-4 overflow-y-auto z-20"
+          className="hidden min-[900px]:block fixed top-[72px] left-0 bottom-0 w-[280px] bg-white border-r border-[#DDE3E8] pt-6 pb-20 px-4 overflow-y-auto z-20"
         >
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.title} className="mb-7 last:mb-2">
@@ -200,8 +251,29 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
         </aside>
 
         {/* Main Content Area (Swaps ONLY this area) */}
-        <main className="flex-1 min-[900px]:ml-[280px] bg-[#F4F6F8] p-4 md:p-8 min-w-0">
+        <main className="flex-1 min-[900px]:ml-[280px] bg-[#F4F6F8] px-4 sm:px-6 md:px-8 pt-6 md:pt-8 pb-20 md:pb-24 min-w-0 min-h-[calc(100vh-72px)]">
           <AnimatePresence mode="wait">
+            {activeTab === 'riwayat-proyek' && projectContext && (
+              <RiwayatProyekPage
+                key="riwayat-proyek"
+                projects={projectContext.projects}
+                activeProjectId={projectContext.activeProjectId}
+                onOpenProject={(project, target) => {
+                  projectContext.onOpenProject(project, target);
+                  if (target?.type === 'toolkit') {
+                    setActiveTab(target.tab);
+                  }
+                }}
+                onCreateProject={projectContext.onCreateProject}
+                onSaveCurrentWorkspaceAsProject={projectContext.onSaveCurrentWorkspaceAsProject}
+                onDuplicateProject={projectContext.onDuplicateProject}
+                onUpdateProjectMeta={projectContext.onUpdateProjectMeta}
+                onDeleteProject={projectContext.onDeleteProject}
+                onAddManualActivity={projectContext.onAddManualActivity}
+                onResetDemoProjects={projectContext.onResetDemoProjects}
+              />
+            )}
+
             {activeTab === 'cek-validitas' && (
               <InstrumentQualityPage
                 key="cek-validitas"
@@ -211,6 +283,8 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
                 onEditAsAdmin={onEditAsAdmin}
                 analysisState={analysisState}
                 onChangeAnalysisState={setAnalysisState}
+                activeProjectTitle={projectContext?.activeProjectTitle}
+                onRecordToProject={projectContext?.onRecordInstrumentActivity}
               />
             )}
 
@@ -223,6 +297,8 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
                 onEditAsAdmin={onEditAsAdmin}
                 analysisState={analysisState}
                 onChangeAnalysisState={setAnalysisState}
+                activeProjectTitle={projectContext?.activeProjectTitle}
+                onRecordToProject={projectContext?.onRecordInstrumentActivity}
               />
             )}
 

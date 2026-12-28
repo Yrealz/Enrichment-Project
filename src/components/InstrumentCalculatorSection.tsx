@@ -49,6 +49,12 @@ interface InstrumentCalculatorSectionProps {
       | ((prev: QuestionnaireAnalysisState) => QuestionnaireAnalysisState)
   ) => void;
   onNavigateTab: (tab: ToolkitTabId) => void;
+  activeProjectTitle?: string | null;
+  onRecordToProject?: (
+    mode: 'cek-validitas' | 'cek-reliabilitas',
+    summaryText: string,
+    metadata?: Record<string, string | number>
+  ) => void;
 }
 
 type InputTabMode = 'grid' | 'paste' | 'upload';
@@ -63,9 +69,12 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
   state,
   onChangeState,
   onNavigateTab,
+  activeProjectTitle,
+  onRecordToProject,
 }) => {
   const [inputTab, setInputTab] = useState<InputTabMode>('grid');
   const [pasteBuffer, setPasteBuffer] = useState('');
+  const [recordedToast, setRecordedToast] = useState(false);
   const [importFeedback, setImportFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -352,17 +361,17 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
     <section
       id="kalkulator-instrumen-anchor"
       aria-labelledby="heading-kalkulator-instrumen"
-      className="mt-14 pt-10 border-t border-[#DDE3E8] space-y-6"
+      className="mt-14 pt-10 border-t border-[#DDE3E8] space-y-7"
     >
       {/* Top Section Header + Sync Status & Sample Loaders */}
       <div className="bg-white border border-[#DDE3E8] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-          <div className="space-y-2 max-w-[600px]">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0B6E69] bg-[#E3F2F1] px-3 py-1.5 rounded-lg border border-[#0B6E69]/15">
-              <span className="material-symbols-outlined text-[16px]">sync</span>
-              <span>
+        <div className="space-y-4">
+          <div className="space-y-2.5 min-w-0">
+            <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full text-xs font-bold text-[#0B6E69] bg-[#E3F2F1] px-3 py-1.5 rounded-lg border border-[#0B6E69]/15">
+              <span className="material-symbols-outlined text-[16px] shrink-0">sync</span>
+              <span className="min-w-0">
                 Data tersinkronisasi antara Cek validitas &amp; Cek reliabilitas ·{' '}
-                <strong className="tabular-nums">
+                <strong className="tabular-nums whitespace-nowrap">
                   {state.dataset.respondentLabels.length} responden ×{' '}
                   {state.dataset.itemLabels.length} butir
                 </strong>
@@ -376,51 +385,79 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
                 ? 'Coba Hitung Data Kuesioner (Uji Validitas)'
                 : 'Coba Hitung Data Kuesioner (Uji Reliabilitas)'}
             </h2>
-            <p className="text-sm sm:text-[15px] text-[#5B6B78] leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-[#5B6B78] leading-relaxed max-w-[72ch]">
               {isValidityView
                 ? 'Masukkan skor jawaban responden untuk menghitung korelasi tiap butir (Pearson Product Moment / Corrected Item-Total atau Point Biserial) dan membandingkannya dengan r tabel.'
                 : 'Gunakan data kuesioner yang sama untuk menghitung konsistensi internal instrumen menggunakan Cronbach’s Alpha (Likert) atau KR-20 / KR-21 (Dikotomi).'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleLoadLikertSample}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d2eae8] text-[#0B6E69] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-[#0B6E69]/20"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#E3F2F1] hover:bg-[#d2eae8] text-[#0B6E69] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[#0B6E69]/20"
             >
-              <span className="material-symbols-outlined text-[18px]">dataset</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">dataset</span>
               <span>Contoh Likert (15×5)</span>
             </button>
             <button
               type="button"
               onClick={handleLoadDichotomousSample}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#F4F6F8] hover:bg-[#e8edf2] text-[#12202B] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-[#DDE3E8]"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#F4F6F8] hover:bg-[#e8edf2] text-[#12202B] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[#DDE3E8]"
             >
-              <span className="material-symbols-outlined text-[18px]">toggle_on</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">toggle_on</span>
               <span>Contoh Dikotomi 1/0 (15×6)</span>
             </button>
             <button
               type="button"
               onClick={handleDownloadTemplate}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#F4F6F8] text-[#12202B] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-[#DDE3E8]"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#F4F6F8] text-[#12202B] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[#DDE3E8]"
             >
-              <span className="material-symbols-outlined text-[18px]">download</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">download</span>
               <span>Template CSV</span>
             </button>
             <button
               type="button"
               onClick={handleResetEmpty}
-              className="min-h-[44px] px-3 py-2 rounded-xl bg-white hover:bg-[#FCEBE3]/50 text-[#5B6B78] hover:text-[#8A3B12] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-[#DDE3E8]"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#FCEBE3]/50 text-[#5B6B78] hover:text-[#8A3B12] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[#DDE3E8]"
             >
-              <span className="material-symbols-outlined text-[18px]">delete_sweep</span>
+              <span className="material-symbols-outlined text-[18px] shrink-0">delete_sweep</span>
               <span>Kosongkan</span>
             </button>
+            {onRecordToProject && analysis.canCompute && (
+              <button
+                type="button"
+                onClick={() => {
+                  const summary = isValidityView
+                    ? `Uji validitas (${state.scaleMode === 'dichotomous' ? 'Point Biserial' : 'Pearson'}): ${analysis.validItemCount}/${analysis.itemCount} butir valid pada α = ${state.alpha} (N = ${analysis.validRespondentsUsed}).`
+                    : `Uji reliabilitas (${analysis.reliability.methodLabel}): skor = ${formatDecimal(analysis.reliability.score, 3)} (${analysis.reliability.tierLabel}) pada N = ${analysis.validRespondentsUsed}.`;
+                  onRecordToProject(pageMode, summary, {
+                    responden: analysis.validRespondentsUsed,
+                    butir: analysis.itemCount,
+                    valid: analysis.validItemCount,
+                  });
+                  setRecordedToast(true);
+                  setTimeout(() => setRecordedToast(false), 2500);
+                }}
+                title={
+                  activeProjectTitle
+                    ? `Catat hasil uji ini ke log aktivitas proyek "${activeProjectTitle}"`
+                    : 'Catat hasil uji ke riwayat proyek'
+                }
+                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0B6E69] hover:bg-[#005450] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0">
+                  {recordedToast ? 'check_circle' : 'bookmark_add'}
+                </span>
+                <span>{recordedToast ? 'Tercatat di Riwayat!' : 'Catat ke Riwayat Proyek'}</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Configuration Bar */}
-        <div className="pt-4 border-t border-[#DDE3E8] grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="pt-4 border-t border-[#DDE3E8] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* Scale Mode */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
@@ -686,7 +723,7 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
               </div>
             </div>
 
-            <div className="border border-[#DDE3E8] rounded-xl overflow-x-auto max-h-[380px] overflow-y-auto">
+            <div className="border border-[#DDE3E8] rounded-xl overflow-x-auto max-h-[460px] overflow-y-auto">
               <table className="w-full border-collapse text-sm">
                 <thead className="sticky top-0 z-10 bg-[#F4F6F8] border-b border-[#DDE3E8]">
                   <tr>
@@ -957,16 +994,16 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
 
       {/* RESULTS AREA */}
       {analysis.canCompute && (
-        <div className="space-y-6">
+        <div className="space-y-7">
           {isValidityView ? (
             <>
               {/* VALIDITY KPI STRIP */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                <div className="bg-white border border-[#DDE3E8] rounded-xl p-4 shadow-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
+                <div className="bg-white border border-[#DDE3E8] rounded-xl p-4 shadow-xs h-full flex flex-col justify-between">
                   <span className="block text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
                     Responden Valid (N)
                   </span>
-                  <div className="mt-1 flex items-baseline gap-2">
+                  <div className="mt-2 flex items-baseline gap-2">
                     <span className="text-2xl font-extrabold text-[#12202B] font-mono tabular-nums">
                       {analysis.validRespondentsUsed}
                     </span>
@@ -976,13 +1013,13 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#DDE3E8] rounded-xl p-4 shadow-xs">
+                <div className="bg-white border border-[#DDE3E8] rounded-xl p-4 shadow-xs h-full flex flex-col justify-between">
                   <span className="block text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
                     {state.validityCriterion === 'r-table'
                       ? `r tabel (α = ${String(state.alpha).replace('.', ',')})`
                       : 'Batas Praktis (r min)'}
                   </span>
-                  <div className="mt-1 flex items-baseline gap-2">
+                  <div className="mt-2 flex items-baseline gap-2">
                     <span className="text-2xl font-extrabold text-[#0B6E69] font-mono tabular-nums">
                       {state.validityCriterion === 'r-table'
                         ? formatDecimal(analysis.rTable, 3)
@@ -992,11 +1029,11 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#DDE3E8] rounded-xl p-4 shadow-xs">
+                <div className="bg-white border border-[#DDE3E8] rounded-xl p-4 shadow-xs h-full flex flex-col justify-between">
                   <span className="block text-xs font-bold uppercase tracking-wider text-[#5B6B78]">
                     Ringkasan Butir
                   </span>
-                  <div className="mt-1 flex items-baseline gap-2">
+                  <div className="mt-2 flex items-baseline gap-2">
                     <span className="text-2xl font-extrabold text-[#1B5E34] font-mono tabular-nums">
                       {analysis.validItemCount}/{analysis.itemCount}
                     </span>
@@ -1007,15 +1044,15 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
                 <button
                   type="button"
                   onClick={() => onNavigateTab('cek-reliabilitas')}
-                  className="bg-[#E3F2F1]/70 hover:bg-[#E3F2F1] border border-[#0B6E69]/25 rounded-xl p-4 text-left transition-colors cursor-pointer group"
+                  className="bg-[#E3F2F1]/70 hover:bg-[#E3F2F1] border border-[#0B6E69]/25 rounded-xl p-4 text-left transition-colors cursor-pointer group h-full flex flex-col justify-between"
                 >
-                  <span className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#0B6E69]">
-                    <span>{analysis.reliability.methodLabel}</span>
-                    <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">
+                  <span className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-[#0B6E69] w-full">
+                    <span className="truncate">{analysis.reliability.methodLabel}</span>
+                    <span className="material-symbols-outlined text-[16px] shrink-0 group-hover:translate-x-0.5 transition-transform">
                       arrow_forward
                     </span>
                   </span>
-                  <div className="mt-1 flex items-baseline gap-2">
+                  <div className="mt-2 flex items-baseline gap-2">
                     <span className="text-2xl font-extrabold text-[#12202B] font-mono tabular-nums">
                       {formatDecimal(analysis.reliability.score, 3)}
                     </span>
@@ -1242,34 +1279,34 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
                 </div>
 
                 {/* Formula Components Breakdown */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 items-stretch">
+                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5 h-full flex flex-col justify-between">
                     <span className="block text-xs font-bold text-[#5B6B78]">Jumlah Butir (k)</span>
-                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-0.5">
+                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-1">
                       {analysis.itemCount}
                     </span>
                   </div>
-                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5">
+                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5 h-full flex flex-col justify-between">
                     <span className="block text-xs font-bold text-[#5B6B78]">
                       Responden Valid (N)
                     </span>
-                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-0.5">
+                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-1">
                       {analysis.validRespondentsUsed}
                     </span>
                   </div>
-                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5">
+                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5 h-full flex flex-col justify-between">
                     <span className="block text-xs font-bold text-[#5B6B78]">
                       {state.scaleMode === 'likert' ? '∑ Varians Item (∑σᵢ²)' : '∑ (p · q)'}
                     </span>
-                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-0.5">
+                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-1">
                       {formatDecimal(analysis.reliability.sumItemVarianceOrPQ, 3)}
                     </span>
                   </div>
-                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5">
+                  <div className="bg-[#F4F6F8]/80 border border-[#DDE3E8] rounded-xl p-3.5 h-full flex flex-col justify-between">
                     <span className="block text-xs font-bold text-[#5B6B78]">
                       Varians Total (σₜ²)
                     </span>
-                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-0.5">
+                    <span className="block text-lg font-extrabold font-mono tabular-nums text-[#12202B] mt-1">
                       {formatDecimal(analysis.reliability.totalVariance, 3)}
                     </span>
                   </div>

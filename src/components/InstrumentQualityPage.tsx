@@ -5,7 +5,11 @@ import {
   QuestionnaireAnalysisState,
 } from './InstrumentCalculatorSection';
 
-export type ToolkitTabId = 'kalkulator-sampel' | 'cek-validitas' | 'cek-reliabilitas';
+export type ToolkitTabId =
+  | 'riwayat-proyek'
+  | 'kalkulator-sampel'
+  | 'cek-validitas'
+  | 'cek-reliabilitas';
 
 export interface QualityBenefitList {
   title: string;
@@ -138,6 +142,12 @@ interface InstrumentQualityPageProps {
   onEditAsAdmin?: () => void;
   analysisState?: QuestionnaireAnalysisState;
   onChangeAnalysisState?: React.Dispatch<React.SetStateAction<QuestionnaireAnalysisState>>;
+  activeProjectTitle?: string | null;
+  onRecordToProject?: (
+    mode: 'cek-validitas' | 'cek-reliabilitas',
+    summaryText: string,
+    metadata?: Record<string, string | number>
+  ) => void;
 }
 
 export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
@@ -147,6 +157,8 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
   onEditAsAdmin,
   analysisState,
   onChangeAnalysisState,
+  activeProjectTitle,
+  onRecordToProject,
 }) => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -168,7 +180,7 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
       transition={{ duration: shouldReduceMotion ? 0.001 : 0.18 }}
       className="w-full"
     >
-      <div className="w-full max-w-[920px] mx-auto pb-16">
+      <div className="w-full max-w-[920px] mx-auto pb-8">
         {/* Breadcrumb: "Toolkit / Kualitas instrumen" */}
         <nav
           aria-label="Navigasi Jejak"
@@ -306,18 +318,20 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
               state={analysisState}
               onChangeState={onChangeAnalysisState}
               onNavigateTab={onNavigateTab}
+              activeProjectTitle={activeProjectTitle}
+              onRecordToProject={onRecordToProject}
             />
           )}
 
         {/* Bottom Navigation Cards ("Sebelumnya" / "Berikutnya") */}
         <div className="mt-14 pt-8 border-t border-[#DDE3E8]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
             {/* Sebelumnya Card */}
             {data.navigation.previous ? (
               <button
                 type="button"
                 onClick={() => onNavigateTab(data.navigation.previous!.tab)}
-                className="group p-5 rounded-xl bg-white border border-[#DDE3E8] hover:border-[#0B6E69] hover:bg-[#E3F2F1]/30 transition-all text-left flex items-center gap-4 shadow-xs hover:shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2"
+                className="group h-full p-5 rounded-xl bg-white border border-[#DDE3E8] hover:border-[#0B6E69] hover:bg-[#E3F2F1]/30 transition-all text-left flex items-center gap-4 shadow-xs hover:shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2"
               >
                 <div className="w-10 h-10 rounded-lg bg-[#F4F6F8] group-hover:bg-[#E3F2F1] text-[#0B6E69] flex items-center justify-center shrink-0 transition-colors">
                   <span className="material-symbols-outlined text-[22px] group-hover:-translate-x-0.5 transition-transform">
@@ -334,7 +348,7 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
                 </div>
               </button>
             ) : (
-              <div />
+              <div className="hidden sm:block" />
             )}
 
             {/* Berikutnya Card */}
@@ -342,7 +356,7 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateTab(data.navigation.next!.tab)}
-                className="group p-5 rounded-xl bg-white border border-[#DDE3E8] hover:border-[#0B6E69] hover:bg-[#E3F2F1]/30 transition-all text-right flex items-center justify-end gap-4 shadow-xs hover:shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2 ml-auto w-full"
+                className="group h-full p-5 rounded-xl bg-white border border-[#DDE3E8] hover:border-[#0B6E69] hover:bg-[#E3F2F1]/30 transition-all text-right flex items-center justify-end gap-4 shadow-xs hover:shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B6E69] focus:ring-offset-2 ml-auto w-full"
               >
                 <div className="min-w-0">
                   <span className="block text-xs uppercase tracking-wider text-[#5B6B78] font-bold mb-0.5">

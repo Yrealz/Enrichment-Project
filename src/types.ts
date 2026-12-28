@@ -4,6 +4,7 @@ export type ScreenType =
   | 'langkah-berikutnya'
   | 'kalkulator-diketahui'
   | 'kalkulator-tidak-diketahui'
+  | 'riwayat-proyek'
   | 'panduan-kuesioner'
   | 'admin-dashboard'
   | 'login'

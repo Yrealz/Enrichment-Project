@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScreenType, TransitionType } from '../types';
-import { InstrumentQualityData } from './InstrumentQualityPage';
-import { ToolkitLayout } from './ToolkitLayout';
+import { InstrumentQualityData, ToolkitTabId } from './InstrumentQualityPage';
+import { ToolkitLayout, ToolkitProjectContext } from './ToolkitLayout';
+import type { QuestionnaireAnalysisState } from './InstrumentCalculatorSection';
+import type { SampleCalculatorConfig } from '../types/project';
 
 interface KalkulatorDiketahuiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
@@ -12,6 +14,13 @@ interface KalkulatorDiketahuiScreenProps {
   };
   isAdmin?: boolean;
   onEditAsAdmin?: () => void;
+  analysisState?: QuestionnaireAnalysisState;
+  onChangeAnalysisState?: React.Dispatch<React.SetStateAction<QuestionnaireAnalysisState>>;
+  projectContext?: ToolkitProjectContext;
+  sampleConfig?: SampleCalculatorConfig;
+  onChangeSampleConfig?: (config: SampleCalculatorConfig) => void;
+  onRecordSampleActivity?: (config: SampleCalculatorConfig) => void;
+  initialTab?: ToolkitTabId;
 }
 
 export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps> = ({
@@ -20,15 +29,32 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
   instrumentQualityData,
   isAdmin = false,
   onEditAsAdmin,
+  analysisState,
+  onChangeAnalysisState,
+  projectContext,
+  sampleConfig,
+  onChangeSampleConfig,
+  onRecordSampleActivity,
+  initialTab = 'kalkulator-sampel',
 }) => {
   const currentTopic = topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
 
-  const [populasiN, setPopulasiN] = useState<number>(12000);
-  const [confidence, setConfidence] = useState<'90' | '95' | '99'>('95');
-  const [moe, setMoe] = useState<number>(5);
-  const [proporsi, setProporsi] = useState<number>(50);
-  const [nonrespons, setNonrespons] = useState<number>(10);
+  const [populasiN, setPopulasiN] = useState<number>(sampleConfig?.populasiN || 12000);
+  const [confidence, setConfidence] = useState<'90' | '95' | '99'>(sampleConfig?.confidence ?? '95');
+  const [moe, setMoe] = useState<number>(sampleConfig?.moe ?? 5);
+  const [proporsi, setProporsi] = useState<number>(sampleConfig?.proporsi ?? 50);
+  const [nonrespons, setNonrespons] = useState<number>(sampleConfig?.nonrespons ?? 10);
   const [copied, setCopied] = useState<boolean>(false);
+  const [savedSampleToast, setSavedSampleToast] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!sampleConfig) return;
+    if (sampleConfig.populasiN > 0) setPopulasiN(sampleConfig.populasiN);
+    setConfidence(sampleConfig.confidence);
+    setMoe(sampleConfig.moe);
+    setProporsi(sampleConfig.proporsi);
+    setNonrespons(sampleConfig.nonrespons);
+  }, [projectContext?.activeProjectId]);
 
   const zMap: Record<string, number> = {
     '90': 1.645,
@@ -70,15 +96,48 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
     setTimeout(() => setCopied(false), 2200);
   };
 
+  useEffect(() => {
+    if (!onChangeSampleConfig) return;
+    onChangeSampleConfig({
+      populationKnown: true,
+      populasiN,
+      confidence,
+      moe,
+      proporsi,
+      nonrespons,
+      recommendedSampleN: finalN,
+      bufferedSampleN: withBuffer,
+    });
+  }, [populasiN, confidence, moe, proporsi, nonrespons, finalN, withBuffer]);
+
+  const handleRecordSample = () => {
+    if (!onRecordSampleActivity) return;
+    onRecordSampleActivity({
+      populationKnown: true,
+      populasiN,
+      confidence,
+      moe,
+      proporsi,
+      nonrespons,
+      recommendedSampleN: finalN,
+      bufferedSampleN: withBuffer,
+    });
+    setSavedSampleToast(true);
+    setTimeout(() => setSavedSampleToast(false), 2400);
+  };
+
   return (
     <ToolkitLayout
-      initialTab="kalkulator-sampel"
+      initialTab={initialTab}
       instrumentQualityData={instrumentQualityData}
       isAdmin={isAdmin}
       onEditAsAdmin={onEditAsAdmin}
+      analysisState={analysisState}
+      onChangeAnalysisState={onChangeAnalysisState}
+      projectContext={projectContext}
     >
       {(onSelectTab) => (
-        <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-12">
+        <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-8">
           {/* Breadcrumb */}
           <nav aria-label="Navigasi Jejak" className="flex items-center gap-1.5 mb-2 text-xs md:text-sm">
             <span className="font-label-md text-[#536161]">Toolkit</span>
@@ -106,24 +165,38 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
               </div>
               <div className="min-w-0">
                 <span className="font-label-sm text-xs text-[#536161] uppercase tracking-wider block font-bold">
-                  Proyek Aktif
+                  {projectContext?.activeProjectTitle
+                    ? `Proyek Aktif · ${projectContext.activeProjectTitle}`
+                    : 'Proyek Aktif'}
                 </span>
                 <p className="font-label-md text-sm text-[#0f1d28] font-bold truncate">
                   {currentTopic}
                 </p>
               </div>
             </div>
-            <a
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('beranda', 'push_back');
-              }}
-              className="font-label-md text-sm text-[#005450] hover:text-[#0b6e69] font-bold flex items-center gap-1 self-start sm:self-center shrink-0 transition-colors cursor-pointer"
-            >
-              <span>Ganti topik</span>
-              <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {projectContext && (
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('riwayat-proyek')}
+                  className="font-label-md text-xs sm:text-sm text-[#536161] hover:text-[#005450] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">history</span>
+                  <span>Riwayat proyek</span>
+                </button>
+              )}
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('beranda', 'push_back');
+                }}
+                className="font-label-md text-sm text-[#005450] hover:text-[#0b6e69] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <span>Ganti topik</span>
+                <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+              </a>
+            </div>
           </div>
 
           {/* Segmented Control Selector */}
@@ -155,9 +228,9 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
           </p>
 
           {/* Interactive Workbench Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-12">
             {/* Left Column: Calculation Parameters Form */}
-            <div className="lg:col-span-6 bg-white rounded-xl p-6 md:p-7 shadow-xs border border-[#DDE3E8] flex flex-col gap-5">
+            <div className="lg:col-span-6 bg-white rounded-xl p-6 md:p-7 shadow-xs border border-[#DDE3E8] flex flex-col gap-5 h-full">
               <div className="flex items-center justify-between pb-1 border-b border-[#DDE3E8]/50">
                 <h2 className="font-headline-sm text-base md:text-lg font-bold text-[#0f1d28]">
                   Parameter Penelitian
@@ -305,8 +378,8 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                 </p>
               </div>
 
-              {/* Reset Action */}
-              <div className="pt-2 flex justify-start">
+              {/* Reset & Log Action */}
+              <div className="mt-auto pt-3 flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleReset}
@@ -315,13 +388,25 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                   <span className="material-symbols-outlined text-[18px]">restart_alt</span>
                   <span>Setel ulang ke default</span>
                 </button>
+                {onRecordSampleActivity && (
+                  <button
+                    type="button"
+                    onClick={handleRecordSample}
+                    className="h-11 px-4 bg-[#0b6e69] hover:bg-[#005450] text-white font-label-md text-sm font-bold rounded-lg flex items-center gap-2 transition-colors cursor-pointer shadow-xs"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      {savedSampleToast ? 'check_circle' : 'bookmark_add'}
+                    </span>
+                    <span>{savedSampleToast ? 'Tercatat di Riwayat!' : 'Catat ke Riwayat Proyek'}</span>
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Right Column: Live Computation & Formula Analysis */}
-            <div className="lg:col-span-6 flex flex-col gap-5">
+            <div className="lg:col-span-6 flex flex-col gap-5 h-full">
               {/* Primary Result Highlight Card */}
-              <div className="bg-white rounded-xl p-6 md:p-7 shadow-xs border border-[#DDE3E8] relative overflow-hidden">
+              <div className="flex-1 bg-white rounded-xl p-6 md:p-7 shadow-xs border border-[#DDE3E8] relative overflow-hidden flex flex-col justify-between">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-label-sm text-xs font-bold uppercase tracking-wider text-[#536161]">
                     HASIL ESTIMASI KEBUTUHAN SAMPEL
@@ -448,11 +533,11 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
               {/* Card 1: Cek validitas */}
               <div
                 onClick={() => onSelectTab('cek-validitas')}
-                className="bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:border-[#0B6E69] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                className="h-full bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:border-[#0B6E69] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
               >
                 <div>
                   <div className="w-10 h-10 rounded-lg bg-[#e1f0ff] flex items-center justify-center text-[#005450] mb-4 group-hover:bg-[#005450] group-hover:text-white transition-colors">
@@ -476,7 +561,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
               {/* Card 2: Cek reliabilitas */}
               <div
                 onClick={() => onSelectTab('cek-reliabilitas')}
-                className="bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:border-[#0B6E69] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                className="h-full bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:border-[#0B6E69] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
               >
                 <div>
                   <div className="w-10 h-10 rounded-lg bg-[#e1f0ff] flex items-center justify-center text-[#005450] mb-4 group-hover:bg-[#005450] group-hover:text-white transition-colors">
@@ -500,7 +585,7 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
               {/* Card 3: Cek kalimat pertanyaan */}
               <div
                 onClick={() => alert('Fitur Cek Kalimat Pertanyaan (Deteksi Bias & Double-Barreled) siap dipakai.')}
-                className="bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                className="h-full bg-white p-5 rounded-xl shadow-xs border border-[#DDE3E8] hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
               >
                 <div>
                   <div className="w-10 h-10 rounded-lg bg-[#e1f0ff] flex items-center justify-center text-[#005450] mb-4 group-hover:bg-[#005450] group-hover:text-white transition-colors">

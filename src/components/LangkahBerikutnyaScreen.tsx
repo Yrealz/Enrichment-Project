@@ -1,22 +1,29 @@
-import React from 'react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, BookmarkCheck, CheckCircle2, History } from 'lucide-react';
 import { GoalItem, ScreenType, TransitionType } from '../types';
 
 interface LangkahBerikutnyaScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
   goals: GoalItem[];
+  activeProjectTitle?: string | null;
+  onSaveToProject?: () => void;
+  onOpenProjects?: () => void;
 }
 
 export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = ({
   navigate,
   topic,
   goals,
+  activeProjectTitle,
+  onSaveToProject,
+  onOpenProjects,
 }) => {
+  const [savedToast, setSavedToast] = useState(false);
   return (
     <div className="w-full bg-[#F4F6F8] text-[#12202B] min-h-[calc(100vh-145px)]">
-      <main className="w-full pt-[72px] pb-16">
-        <div className="w-full max-w-[1040px] mx-auto px-4 md:px-8 py-8 space-y-6">
+      <main className="w-full pt-[72px] pb-20 md:pb-24">
+        <div className="w-full max-w-[1040px] mx-auto px-4 md:px-8 py-8 space-y-8">
           <div className="space-y-3">
             <button
               type="button"
@@ -154,7 +161,7 @@ export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = (
             ))}
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               type="button"
               onClick={() => navigate('hasil-survei', 'push_back')}
@@ -163,6 +170,39 @@ export const LangkahBerikutnyaScreen: React.FC<LangkahBerikutnyaScreenProps> = (
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Kembali ke tujuan proyek</span>
             </button>
+
+            <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+              {onSaveToProject && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSaveToProject();
+                    setSavedToast(true);
+                    setTimeout(() => setSavedToast(false), 2400);
+                  }}
+                  title={
+                    activeProjectTitle
+                      ? `Catat ringkasan instrumen ke proyek "${activeProjectTitle}"`
+                      : 'Simpan ke Riwayat Proyek'
+                  }
+                  className="w-full sm:w-auto min-h-[48px] px-5 py-3 rounded-xl bg-[#0B6E69] hover:bg-[#005450] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <BookmarkCheck className="w-4 h-4" aria-hidden="true" />
+                  <span>{savedToast ? 'Tersimpan ke Proyek!' : 'Simpan ke Riwayat Proyek'}</span>
+                </button>
+              )}
+
+              {onOpenProjects && (
+                <button
+                  type="button"
+                  onClick={onOpenProjects}
+                  className="w-full sm:w-auto min-h-[48px] px-5 py-3 rounded-xl border border-[#DDE3E8] bg-white hover:bg-[#E3F2F1]/50 text-[#0B6E69] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <History className="w-4 h-4" aria-hidden="true" />
+                  <span>Lihat Riwayat Proyek</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </main>

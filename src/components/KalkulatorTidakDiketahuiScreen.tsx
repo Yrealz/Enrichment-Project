@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScreenType, TransitionType } from '../types';
 import { InstrumentQualityData } from './InstrumentQualityPage';
-import { ToolkitLayout } from './ToolkitLayout';
+import { ToolkitLayout, ToolkitProjectContext } from './ToolkitLayout';
+import type { QuestionnaireAnalysisState } from './InstrumentCalculatorSection';
+import type { SampleCalculatorConfig } from '../types/project';
 
 interface KalkulatorTidakDiketahuiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
@@ -12,6 +14,12 @@ interface KalkulatorTidakDiketahuiScreenProps {
   };
   isAdmin?: boolean;
   onEditAsAdmin?: () => void;
+  analysisState?: QuestionnaireAnalysisState;
+  onChangeAnalysisState?: React.Dispatch<React.SetStateAction<QuestionnaireAnalysisState>>;
+  projectContext?: ToolkitProjectContext;
+  sampleConfig?: SampleCalculatorConfig;
+  onChangeSampleConfig?: (config: SampleCalculatorConfig) => void;
+  onRecordSampleActivity?: (config: SampleCalculatorConfig) => void;
 }
 
 export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiScreenProps> = ({
@@ -20,13 +28,28 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
   instrumentQualityData,
   isAdmin = false,
   onEditAsAdmin,
+  analysisState,
+  onChangeAnalysisState,
+  projectContext,
+  sampleConfig,
+  onChangeSampleConfig,
+  onRecordSampleActivity,
 }) => {
   const currentTopic = topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
 
-  const [confidence, setConfidence] = useState<'90' | '95' | '99'>('95');
-  const [moe, setMoe] = useState<number>(5);
-  const [proporsi, setProporsi] = useState<number>(50);
-  const [nonrespons, setNonrespons] = useState<number>(10);
+  const [confidence, setConfidence] = useState<'90' | '95' | '99'>(sampleConfig?.confidence ?? '95');
+  const [moe, setMoe] = useState<number>(sampleConfig?.moe ?? 5);
+  const [proporsi, setProporsi] = useState<number>(sampleConfig?.proporsi ?? 50);
+  const [nonrespons, setNonrespons] = useState<number>(sampleConfig?.nonrespons ?? 10);
+  const [savedSampleToast, setSavedSampleToast] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!sampleConfig) return;
+    setConfidence(sampleConfig.confidence);
+    setMoe(sampleConfig.moe);
+    setProporsi(sampleConfig.proporsi);
+    setNonrespons(sampleConfig.nonrespons);
+  }, [projectContext?.activeProjectId]);
 
   const zMap: Record<string, number> = {
     '90': 1.645,
@@ -55,15 +78,48 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
     setNonrespons(10);
   };
 
+  useEffect(() => {
+    if (!onChangeSampleConfig) return;
+    onChangeSampleConfig({
+      populationKnown: false,
+      populasiN: 0,
+      confidence,
+      moe,
+      proporsi,
+      nonrespons,
+      recommendedSampleN: finalN,
+      bufferedSampleN: withBuffer,
+    });
+  }, [confidence, moe, proporsi, nonrespons, finalN, withBuffer]);
+
+  const handleRecordSample = () => {
+    if (!onRecordSampleActivity) return;
+    onRecordSampleActivity({
+      populationKnown: false,
+      populasiN: 0,
+      confidence,
+      moe,
+      proporsi,
+      nonrespons,
+      recommendedSampleN: finalN,
+      bufferedSampleN: withBuffer,
+    });
+    setSavedSampleToast(true);
+    setTimeout(() => setSavedSampleToast(false), 2400);
+  };
+
   return (
     <ToolkitLayout
       initialTab="kalkulator-sampel"
       instrumentQualityData={instrumentQualityData}
       isAdmin={isAdmin}
       onEditAsAdmin={onEditAsAdmin}
+      analysisState={analysisState}
+      onChangeAnalysisState={onChangeAnalysisState}
+      projectContext={projectContext}
     >
       {(onSelectTab) => (
-        <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-12">
+        <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-8">
           {/* Breadcrumb */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 mb-2 text-xs md:text-sm">
             <span className="font-body-sm text-[#536161]">Toolkit</span>
@@ -90,17 +146,33 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
                 <span className="material-symbols-outlined text-[18px]">folder_open</span>
               </div>
               <div className="truncate font-body-md text-sm text-[#0f1d28]">
-                <span className="text-[#536161] font-medium">Proyek aktif: </span>
+                <span className="text-[#536161] font-medium">
+                  {projectContext?.activeProjectTitle
+                    ? `${projectContext.activeProjectTitle}: `
+                    : 'Proyek aktif: '}
+                </span>
                 <strong className="font-semibold text-[#0f1d28]">{currentTopic}</strong>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('beranda', 'push_back')}
-              className="font-label-md text-sm text-[#005450] hover:text-[#0b6e69] font-bold transition-colors shrink-0 text-left sm:text-right cursor-pointer"
-            >
-              Ganti topik
-            </button>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {projectContext && (
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('riwayat-proyek')}
+                  className="font-label-md text-xs sm:text-sm text-[#536161] hover:text-[#005450] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">history</span>
+                  <span>Riwayat proyek</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('beranda', 'push_back')}
+                className="font-label-md text-sm text-[#005450] hover:text-[#0b6e69] font-bold transition-colors shrink-0 text-left sm:text-right cursor-pointer"
+              >
+                Ganti topik
+              </button>
+            </div>
           </section>
 
           {/* Segmented Control for Population Type */}
@@ -129,9 +201,9 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
           </p>
 
           {/* Main Calculator Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-12">
             {/* Left Column: Input Form (No N population field) */}
-            <div className="lg:col-span-6 bg-white shadow-xs border border-[#DDE3E8] rounded-xl p-6 md:p-7 flex flex-col gap-6">
+            <div className="lg:col-span-6 bg-white shadow-xs border border-[#DDE3E8] rounded-xl p-6 md:p-7 flex flex-col gap-6 h-full">
               {/* Confidence Level Selector */}
               <div>
                 <label className="block font-label-md text-sm text-[#0f1d28] mb-2 font-bold">
@@ -223,7 +295,7 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
               </div>
 
               {/* Action Button */}
-              <div className="pt-2">
+              <div className="mt-auto pt-2 flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleReset}
@@ -232,11 +304,23 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
                   <span className="material-symbols-outlined text-[18px]">refresh</span>
                   <span>Setel ulang</span>
                 </button>
+                {onRecordSampleActivity && (
+                  <button
+                    type="button"
+                    onClick={handleRecordSample}
+                    className="h-11 px-4 rounded-lg bg-[#0b6e69] hover:bg-[#005450] text-white font-label-md text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      {savedSampleToast ? 'check_circle' : 'bookmark_add'}
+                    </span>
+                    <span>{savedSampleToast ? 'Tercatat di Riwayat!' : 'Catat ke Riwayat Proyek'}</span>
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Right Column: Results & Formula Output */}
-            <div className="lg:col-span-6 bg-white shadow-xs border border-[#DDE3E8] rounded-xl p-6 md:p-7 flex flex-col">
+            <div className="lg:col-span-6 bg-white shadow-xs border border-[#DDE3E8] rounded-xl p-6 md:p-7 flex flex-col h-full">
               <span className="font-label-sm text-xs uppercase tracking-wider text-[#536161] font-bold mb-1">
                 HASIL
               </span>
@@ -277,7 +361,7 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
               </div>
 
               {/* Formula Showcase Box */}
-              <div className="bg-[#ecf4ff] border border-[#DDE3E8]/60 rounded-xl p-4">
+              <div className="mt-auto bg-[#ecf4ff] border border-[#DDE3E8]/60 rounded-xl p-4">
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-label-sm text-xs uppercase tracking-wider text-[#536161] font-bold">
                     RUMUS
@@ -302,11 +386,11 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
             <h2 className="font-headline-md text-xl md:text-2xl text-[#0f1d28] font-bold mb-4">
               Langkah berikutnya
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
               {/* Card 1: Cek validitas */}
               <div
                 onClick={() => onSelectTab('cek-validitas')}
-                className="group bg-white border border-[#DDE3E8] shadow-xs rounded-xl p-5 hover:border-[#0B6E69] hover:bg-[#ecf4ff] transition-all cursor-pointer flex flex-col justify-between"
+                className="h-full group bg-white border border-[#DDE3E8] shadow-xs rounded-xl p-5 hover:border-[#0B6E69] hover:bg-[#ecf4ff] transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2 text-[#005450] mb-2">
@@ -330,7 +414,7 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
               {/* Card 2: Cek reliabilitas */}
               <div
                 onClick={() => onSelectTab('cek-reliabilitas')}
-                className="group bg-white border border-[#DDE3E8] shadow-xs rounded-xl p-5 hover:border-[#0B6E69] hover:bg-[#ecf4ff] transition-all cursor-pointer flex flex-col justify-between"
+                className="h-full group bg-white border border-[#DDE3E8] shadow-xs rounded-xl p-5 hover:border-[#0B6E69] hover:bg-[#ecf4ff] transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2 text-[#005450] mb-2">
@@ -354,7 +438,7 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
               {/* Card 3: Cek kalimat pertanyaan */}
               <div
                 onClick={() => alert('Fitur instrumen Cek Kalimat Pertanyaan terbuka.')}
-                className="group bg-white border border-[#DDE3E8] shadow-xs rounded-xl p-5 hover:bg-[#ecf4ff] transition-all cursor-pointer flex flex-col justify-between"
+                className="h-full group bg-white border border-[#DDE3E8] shadow-xs rounded-xl p-5 hover:bg-[#ecf4ff] transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2 text-[#005450] mb-2">

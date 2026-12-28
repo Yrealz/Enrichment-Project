@@ -30,6 +30,9 @@ interface HasilSurveiScreenProps {
   goals: GoalItem[];
   setGoals: React.Dispatch<React.SetStateAction<GoalItem[]>>;
   isLoggedIn?: boolean;
+  activeProjectTitle?: string | null;
+  onSaveToProject?: () => void;
+  onOpenProjects?: () => void;
 }
 
 export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
@@ -38,7 +41,11 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
   goals,
   setGoals,
   isLoggedIn = false,
+  activeProjectTitle,
+  onSaveToProject,
+  onOpenProjects,
 }) => {
+  const [savedToast, setSavedToast] = React.useState(false);
   const currentTopic =
     topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
   const shouldReduceMotion = useReducedMotion();
@@ -230,8 +237,8 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
 
   return (
     <div className="w-full bg-[#f6f9ff] text-[#0f1d28] min-h-[calc(100vh-145px)]">
-      <main className="w-full pt-[72px] pb-16">
-        <div className="w-full max-w-[1040px] mx-auto px-4 md:px-8 py-8 space-y-8">
+      <main className="w-full pt-[72px] pb-20 md:pb-24">
+        <div className="w-full max-w-[1040px] mx-auto px-4 md:px-8 py-8 space-y-8 md:space-y-10">
           {/* Section 1: Header & Back Link */}
           <div className="flex flex-col space-y-2">
             <div className="flex items-center justify-between">
@@ -428,7 +435,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                               <legend className="text-sm font-bold text-[#12202B] mb-2 p-0">
                                 Apakah variabel {variables.length > 1 ? `ke-${varIdx + 1}` : 'tersebut'} dapat diukur secara langsung?
                               </legend>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
                                 {[
                                   { value: true, key: 'ya', label: 'Ya, dapat diukur langsung' },
                                   {
@@ -441,7 +448,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                   return (
                                     <label
                                       key={opt.key}
-                                      className={`relative min-h-[44px] flex items-center justify-between p-4 rounded-xl cursor-pointer transition-all focus-within:ring-2 focus-within:ring-[#0B6E69] focus-within:ring-offset-2 ${
+                                      className={`relative h-full min-h-[44px] flex items-center justify-between p-4 rounded-xl cursor-pointer transition-all focus-within:ring-2 focus-within:ring-[#0B6E69] focus-within:ring-offset-2 ${
                                         isSelected
                                           ? 'bg-[#E3F2F1] border-2 border-[#0B6E69] text-[#12202B] font-semibold shadow-xs'
                                           : 'bg-white border border-[#C5CED6] text-[#12202B] hover:bg-[#F4F6F8]'
@@ -606,7 +613,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                         <legend className="text-sm font-bold text-[#12202B] mb-2 p-0">
                                           Pilih jenis opsi jawaban
                                         </legend>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
                                           {[
                                             {
                                               value: 'binary' as const,
@@ -623,7 +630,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                                             return (
                                               <label
                                                 key={opt.value}
-                                                className={`relative min-h-[44px] flex items-center justify-between gap-3 p-4 rounded-xl cursor-pointer transition-all focus-within:ring-2 focus-within:ring-[#0B6E69] focus-within:ring-offset-2 ${
+                                                className={`relative h-full min-h-[44px] flex items-center justify-between gap-3 p-4 rounded-xl cursor-pointer transition-all focus-within:ring-2 focus-within:ring-[#0B6E69] focus-within:ring-offset-2 ${
                                                   isSelected
                                                     ? 'bg-[#E3F2F1] border-2 border-[#0B6E69] text-[#12202B] shadow-xs'
                                                     : 'bg-white border border-[#C5CED6] text-[#12202B] hover:bg-[#F4F6F8]'
@@ -968,22 +975,58 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
                 )}
               </div>
 
-              <button
-                type="button"
-                aria-disabled={!allAnswered}
-                onClick={() => {
-                  if (!allAnswered) return;
-                  navigate('langkah-berikutnya', 'push');
-                }}
-                className={`w-full sm:w-auto min-h-[48px] h-12 px-6 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 ${
-                  allAnswered
-                    ? 'bg-[#0B6E69] hover:bg-[#005450] text-white shadow-sm cursor-pointer'
-                    : 'bg-[#DDE3E8] text-[#5B6B78] cursor-not-allowed'
-                }`}
-              >
-                <span>Lanjut</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+                {onSaveToProject && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSaveToProject();
+                      setSavedToast(true);
+                      setTimeout(() => setSavedToast(false), 2400);
+                    }}
+                    title={
+                      activeProjectTitle
+                        ? `Simpan draf variabel & kuesioner ke proyek "${activeProjectTitle}"`
+                        : 'Simpan ke Riwayat Proyek'
+                    }
+                    className="w-full sm:w-auto min-h-[48px] h-12 px-4 rounded-xl border border-[#DDE3E8] bg-white hover:bg-[#E3F2F1] text-[#0B6E69] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">
+                      {savedToast ? 'check_circle' : 'bookmark_add'}
+                    </span>
+                    <span>{savedToast ? 'Tersimpan ke Proyek!' : 'Simpan ke Proyek'}</span>
+                  </button>
+                )}
+
+                {onOpenProjects && (
+                  <button
+                    type="button"
+                    onClick={onOpenProjects}
+                    className="w-full sm:w-auto min-h-[48px] h-12 px-4 rounded-xl border border-[#DDE3E8] bg-[#F4F6F8] hover:bg-[#E3F2F1] text-[#12202B] hover:text-[#0B6E69] text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">history</span>
+                    <span>Riwayat proyek</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  aria-disabled={!allAnswered}
+                  onClick={() => {
+                    if (!allAnswered) return;
+                    if (onSaveToProject) onSaveToProject();
+                    navigate('langkah-berikutnya', 'push');
+                  }}
+                  className={`w-full sm:w-auto min-h-[48px] h-12 px-6 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 ${
+                    allAnswered
+                      ? 'bg-[#0B6E69] hover:bg-[#005450] text-white shadow-sm cursor-pointer'
+                      : 'bg-[#DDE3E8] text-[#5B6B78] cursor-not-allowed'
+                  }`}
+                >
+                  <span>Lanjut</span>
+                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </button>
+              </div>
             </div>
           </div>
 

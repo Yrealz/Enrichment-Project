@@ -197,9 +197,9 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
 
   return (
     <div className="w-full bg-[#f6f9ff] text-[#0f1d28]">
-      <main className="w-full pt-[72px] bg-[#f6f9ff] min-h-[calc(100vh-145px)]">
+      <main className="w-full pt-[72px] pb-20 md:pb-24 bg-[#f6f9ff] min-h-[calc(100vh-145px)]">
         <div className="max-w-[1280px] w-full mx-auto px-4 md:px-8">
-          <div className="flex flex-col w-full">
+          <div className="flex flex-col w-full space-y-4">
             {/* INTRO HERO SECTION: PENJELASAN TENTANG SURVEIKIT */}
             <section className="w-full max-w-[1100px] mx-auto pt-8 pb-10">
               <div className="bg-gradient-to-br from-white via-[#f6f9ff] to-[#ecf4ff] rounded-[24px] border border-[#DDE3E8] p-8 md:p-10 shadow-sm relative overflow-hidden">
@@ -222,8 +222,8 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                   </p>
 
                   {/* 3 Core Value Highlights */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
-                    <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6 items-stretch">
+                    <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs h-full flex flex-col">
                       <div className="flex items-center gap-2.5 text-[#005450] mb-1.5">
                         <span className="material-symbols-outlined text-[20px]">menu_book</span>
                         <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28]">Informasi Metode Survei</h3>
@@ -233,7 +233,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                       </p>
                     </div>
 
-                    <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs">
+                    <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs h-full flex flex-col">
                       <div className="flex items-center gap-2.5 text-[#005450] mb-1.5">
                         <span className="material-symbols-outlined text-[20px]">calculate</span>
                         <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28]">Kalkulasi Ukuran Sampel</h3>
@@ -243,7 +243,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                       </p>
                     </div>
 
-                    <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs">
+                    <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-[#DDE3E8] shadow-xs h-full flex flex-col">
                       <div className="flex items-center gap-2.5 text-[#005450] mb-1.5">
                         <span className="material-symbols-outlined text-[20px]">verified_user</span>
                         <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28]">Cek Validitas dan Reliabiliatas</h3>
@@ -278,6 +278,21 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     >
                       <span className="material-symbols-outlined text-[18px]">calculate</span>
                       <span>Buka Toolkit Sampel</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onOpenToolkit) {
+                          onOpenToolkit('#/riwayat-proyek');
+                        } else {
+                          navigate('riwayat-proyek', 'push');
+                        }
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-[#e1f0ff] text-[#12202B] hover:text-[#005450] font-label-md text-sm font-bold border border-[#DDE3E8] shadow-xs transition-all cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">history</span>
+                      <span>Riwayat Proyek</span>
                     </button>
                   </div>
                 </div>
@@ -315,9 +330,9 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
               </p>
 
               {/* Side-by-side Cards: Concept & Vector Visualization */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12 items-stretch">
                 {/* Left Card: Explanation & Scholarly Indicators */}
-                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm flex flex-col justify-between">
+                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm h-full flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-3">
                       <span className="material-symbols-outlined text-[#005450] text-[22px]">account_tree</span>
@@ -340,7 +355,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                 </div>
 
                 {/* Right Card: Precise SVG Academic Diagram */}
-                <div className="bg-white p-6 sm:p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm flex flex-col items-center justify-center">
+                <div className="bg-white p-6 sm:p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm h-full flex flex-col items-center justify-center">
                   <div className="w-full max-w-[460px] flex items-center justify-center">
                     <svg
                       aria-label="Diagram hubungan populasi dan sampel"
@@ -612,7 +627,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
               {/* TABLET / DESKTOP VIEW (>= sm) */}
               <div className="hidden sm:block mb-10">
                 {/* 4 Interactive Method Cards Row */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-5 items-stretch">
                   {materiMethods.map((method) => {
                     const isSelected = selectedMethodId === method.id;
                     return (
@@ -621,7 +636,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => setSelectedMethodId(isSelected ? null : method.id)}
-                        className={`p-5 rounded-[16px] text-left transition-all duration-200 cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 motion-reduce:transition-none ${
+                        className={`h-full p-5 rounded-[16px] text-left transition-all duration-200 cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 motion-reduce:transition-none ${
                           isSelected
                             ? 'border-2 border-[#0B6E69] bg-[#E3F2F1] shadow-md'
                             : 'border border-[#DDE3E8] bg-white shadow-[0_2px_8px_rgba(15,29,40,0.03)] hover:shadow-md hover:border-[#0B6E69]/40'
@@ -689,9 +704,9 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
                           {/* Keunggulan Card */}
-                          <div className="bg-[#E6F4EA] text-[#1B5E34] rounded-2xl p-5 md:p-6 border border-[#1B5E34]/20 shadow-xs">
+                          <div className="h-full bg-[#E6F4EA] text-[#1B5E34] rounded-2xl p-5 md:p-6 border border-[#1B5E34]/20 shadow-xs flex flex-col">
                             <div className="flex items-center gap-2 mb-3.5">
                               <span className="material-symbols-outlined text-[20px] text-[#1B5E34]">check_circle</span>
                               <h4 className="font-headline-sm text-base font-bold text-[#1B5E34]">Keunggulan</h4>
@@ -707,7 +722,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                           </div>
 
                           {/* Kelemahan Card */}
-                          <div className="bg-[#FCEBE3] text-[#8A3B12] rounded-2xl p-5 md:p-6 border border-[#8A3B12]/20 shadow-xs">
+                          <div className="h-full bg-[#FCEBE3] text-[#8A3B12] rounded-2xl p-5 md:p-6 border border-[#8A3B12]/20 shadow-xs flex flex-col">
                             <div className="flex items-center gap-2 mb-3.5">
                               <span className="material-symbols-outlined text-[20px] text-[#8A3B12]">cancel</span>
                               <h4 className="font-headline-sm text-base font-bold text-[#8A3B12]">Kelemahan</h4>
@@ -932,9 +947,9 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                   Cara kerja
                 </h2>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
                 {/* Step 1 */}
-                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm relative flex flex-col items-start">
+                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm relative flex flex-col items-start h-full">
                   <div className="w-10 h-10 rounded-full bg-[#0b6e69] text-white font-headline-sm text-lg font-bold flex items-center justify-center mb-4">
                     1
                   </div>
@@ -947,7 +962,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                 </div>
 
                 {/* Step 2 */}
-                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm relative flex flex-col items-start">
+                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm relative flex flex-col items-start h-full">
                   <div className="w-10 h-10 rounded-full bg-[#0b6e69] text-white font-headline-sm text-lg font-bold flex items-center justify-center mb-4">
                     2
                   </div>
@@ -960,7 +975,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                 </div>
 
                 {/* Step 3 */}
-                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm relative flex flex-col items-start">
+                <div className="bg-white p-7 rounded-[18px] border border-[#DDE3E8] shadow-sm relative flex flex-col items-start h-full">
                   <div className="w-10 h-10 rounded-full bg-[#0b6e69] text-white font-headline-sm text-lg font-bold flex items-center justify-center mb-4">
                     3
                   </div>
@@ -975,7 +990,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
             </section>
 
             {/* SECTION 4: ISI TOOLKIT SURVEI (White Band) */}
-            <section className="w-full bg-white py-16 px-6 rounded-2xl border border-[#DDE3E8] mb-12 shadow-sm">
+            <section className="w-full bg-white py-14 md:py-16 px-6 rounded-2xl border border-[#DDE3E8] mb-4 shadow-sm">
               <div className="max-w-[1100px] mx-auto">
                 <div className="text-center mb-10">
                   <span className="inline-block px-3 py-1 rounded-full bg-[#d4e3e2] text-[#005450] font-label-md text-xs uppercase tracking-wider font-semibold mb-2">
@@ -995,8 +1010,8 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                   )}
                 </div>
 
-                {/* Three Toolkit Modules in a Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {/* Four Toolkit Modules in a Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
                   {/* 1. Kalkulator sampel */}
                   <div
                     onClick={() => {
@@ -1019,7 +1034,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     role="button"
                     tabIndex={0}
                     aria-label="Kalkulator sampel pada toolkit"
-                    className="relative bg-[#f6f9ff] hover:bg-[#ecf4ff] p-5 rounded-[16px] border border-[#DDE3E8] text-center flex flex-col items-center justify-center transition duration-200 group cursor-pointer shadow-sm hover:shadow-md hover:border-[#005450] focus:outline-none focus:ring-2 focus:ring-[#005450] focus:ring-offset-2"
+                    className="relative h-full bg-[#f6f9ff] hover:bg-[#ecf4ff] p-6 rounded-[16px] border border-[#DDE3E8] text-center flex flex-col items-center justify-center transition duration-200 group cursor-pointer shadow-sm hover:shadow-md hover:border-[#005450] focus:outline-none focus:ring-2 focus:ring-[#005450] focus:ring-offset-2"
                   >
                     {!isLoggedIn && (
                       <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#DDE3E8] text-[11px] font-semibold text-[#5B6B78]">
@@ -1060,7 +1075,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     role="button"
                     tabIndex={0}
                     aria-label="Cek validitas pada toolkit"
-                    className="relative bg-[#f6f9ff] hover:bg-[#ecf4ff] p-5 rounded-[16px] border border-[#DDE3E8] text-center flex flex-col items-center justify-center transition duration-200 group cursor-pointer shadow-sm hover:shadow-md hover:border-[#005450] focus:outline-none focus:ring-2 focus:ring-[#005450] focus:ring-offset-2"
+                    className="relative h-full bg-[#f6f9ff] hover:bg-[#ecf4ff] p-6 rounded-[16px] border border-[#DDE3E8] text-center flex flex-col items-center justify-center transition duration-200 group cursor-pointer shadow-sm hover:shadow-md hover:border-[#005450] focus:outline-none focus:ring-2 focus:ring-[#005450] focus:ring-offset-2"
                   >
                     {!isLoggedIn && (
                       <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#DDE3E8] text-[11px] font-semibold text-[#5B6B78]">
@@ -1101,7 +1116,7 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     role="button"
                     tabIndex={0}
                     aria-label="Cek reliabilitas pada toolkit"
-                    className="relative bg-[#f6f9ff] hover:bg-[#ecf4ff] p-5 rounded-[16px] border border-[#DDE3E8] text-center flex flex-col items-center justify-center transition duration-200 group cursor-pointer shadow-sm hover:shadow-md hover:border-[#005450] focus:outline-none focus:ring-2 focus:ring-[#005450] focus:ring-offset-2"
+                    className="relative h-full bg-[#f6f9ff] hover:bg-[#ecf4ff] p-6 rounded-[16px] border border-[#DDE3E8] text-center flex flex-col items-center justify-center transition duration-200 group cursor-pointer shadow-sm hover:shadow-md hover:border-[#005450] focus:outline-none focus:ring-2 focus:ring-[#005450] focus:ring-offset-2"
                   >
                     {!isLoggedIn && (
                       <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#DDE3E8] text-[11px] font-semibold text-[#5B6B78]">
@@ -1117,6 +1132,47 @@ export const BerandaScreen: React.FC<BerandaScreenProps> = ({
                     </h3>
                     <p className="font-code-sm text-xs text-[#536161]">
                       Cronbach's Alpha &gt; 0.60
+                    </p>
+                  </div>
+
+                  {/* 4. Riwayat proyek */}
+                  <div
+                    onClick={() => {
+                      if (onOpenToolkit) {
+                        onOpenToolkit('#/riwayat-proyek');
+                      } else {
+                        navigate('riwayat-proyek', 'push');
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (onOpenToolkit) {
+                          onOpenToolkit('#/riwayat-proyek');
+                        } else {
+                          navigate('riwayat-proyek', 'push');
+                        }
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Riwayat proyek pada toolkit"
+                    className="relative h-full bg-[#f6f9ff] hover:bg-[#ecf4ff] p-6 rounded-[16px] border border-[#DDE3E8] text-center flex flex-col items-center justify-center transition duration-200 group cursor-pointer shadow-sm hover:shadow-md hover:border-[#005450] focus:outline-none focus:ring-2 focus:ring-[#005450] focus:ring-offset-2"
+                  >
+                    {!isLoggedIn && (
+                      <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#DDE3E8] text-[11px] font-semibold text-[#5B6B78]">
+                        <span className="material-symbols-outlined text-[12px]">lock</span>
+                        <span>Login</span>
+                      </span>
+                    )}
+                    <div className="w-12 h-12 rounded-full bg-white group-hover:bg-[#d4e3e2] flex items-center justify-center text-[#005450] mb-3 transition shadow-xs">
+                      <span className="material-symbols-outlined text-[24px]">history</span>
+                    </div>
+                    <h3 className="font-headline-sm text-sm font-bold text-[#0f1d28] mb-1">
+                      Riwayat proyek
+                    </h3>
+                    <p className="font-code-sm text-xs text-[#536161]">
+                      Daftar proyek &amp; log progres
                     </p>
                   </div>
                 </div>

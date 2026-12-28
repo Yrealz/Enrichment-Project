@@ -855,8 +855,8 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
 
   return (
     <div className="w-full bg-[#F4F6F8] text-[#12202B] min-h-[calc(100vh-145px)]">
-      <main className="w-full pt-[72px] pb-16">
-        <div className="w-full max-w-[1220px] mx-auto px-4 md:px-8 py-8 space-y-8">
+      <main className="w-full pt-[72px] pb-20 md:pb-24">
+        <div className="w-full max-w-[1220px] mx-auto px-4 md:px-8 py-8 space-y-10">
           {/* Page Header & Breadcrumb */}
           <div className="space-y-3 border-b border-[#DDE3E8] pb-6">
             <nav
@@ -1038,11 +1038,11 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                       <h3 className="text-xl font-bold text-[#12202B]">
                         {content.topic1.purposesTitle}
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
                         {content.topic1.purposes.map((item, idx) => (
                           <div
                             key={idx}
-                            className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-2.5 flex flex-col"
+                            className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-2.5 flex flex-col h-full"
                           >
                             <div className="w-10 h-10 rounded-[12px] bg-[#E3F2F1] text-[#0B6E69] flex items-center justify-center shrink-0">
                               {item.icon === 'message' && (
@@ -1156,12 +1156,12 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                         <h4 className="text-base sm:text-lg font-bold text-[#12202B]">
                           {content.topic2.sectionA.a1Title}
                         </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                           {content.topic2.sectionA.a1Cards.map(
                             (card, idx) => (
                               <div
                                 key={idx}
-                                className="rounded-[14px] bg-[#F4F6F8] border border-[#DDE3E8] p-4 space-y-1.5"
+                                className="rounded-[14px] bg-[#F4F6F8] border border-[#DDE3E8] p-4 space-y-1.5 h-full"
                               >
                                 <h5 className="text-sm font-bold text-[#0B6E69]">
                                   {card.title}
@@ -1201,12 +1201,12 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                           <h5 className="text-sm font-bold text-[#12202B]">
                             {content.topic2.sectionA.a3OpenClosedTitle}
                           </h5>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                             {content.topic2.sectionA.a3OpenClosedCards.map(
                               (card, idx) => (
                                 <div
                                   key={idx}
-                                  className="rounded-[14px] bg-[#F4F6F8] border border-[#DDE3E8] p-4 space-y-1.5"
+                                  className="rounded-[14px] bg-[#F4F6F8] border border-[#DDE3E8] p-4 space-y-1.5 h-full"
                                 >
                                   <h6 className="text-sm font-bold text-[#0B6E69]">
                                     {card.title}
@@ -1228,7 +1228,7 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                           <p className="text-sm text-[#5B6B78] leading-relaxed">
                             {content.topic2.sectionA.a3PosNegText}
                           </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                             <ExampleCard
                               variant="success"
                               label={content.topic2.sectionA.a3PosCard.label}
@@ -1250,7 +1250,7 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                           <h5 className="text-sm font-bold text-[#12202B]">
                             {content.topic2.sectionA.a3AvoidTitle}
                           </h5>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
                             {content.topic2.sectionA.a3AvoidCards.map(
                               (avoid, idx) => (
                                 <AvoidCard key={idx} {...avoid} />
@@ -1286,12 +1286,12 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                         <h4 className="text-base sm:text-lg font-bold text-[#12202B]">
                           {content.topic2.sectionA.a5Title}
                         </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                           {content.topic2.sectionA.a5Cards.map(
                             (card, idx) => (
                               <div
                                 key={idx}
-                                className="rounded-[14px] bg-[#F4F6F8] border border-[#DDE3E8] p-4 space-y-1.5"
+                                className="rounded-[14px] bg-[#F4F6F8] border border-[#DDE3E8] p-4 space-y-1.5 h-full"
                               >
                                 <h5 className="text-sm font-bold text-[#0B6E69]">
                                   {card.title}
@@ -1529,12 +1529,12 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                           </svg>
 
                           {/* Indicators Row */}
-                          <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
                             {content.topic3.diagramIndicators.map(
                               (ind, idx) => (
                                 <div
                                   key={idx}
-                                  className="rounded-[12px] bg-[#F4F6F8] border border-[#DDE3E8] px-4 py-3 text-center flex items-center justify-center"
+                                  className="rounded-[12px] bg-[#F4F6F8] border border-[#DDE3E8] px-4 py-3 text-center flex items-center justify-center h-full"
                                 >
                                   <span className="text-xs sm:text-sm font-semibold text-[#12202B] leading-snug">
                                     {ind}
@@ -1559,11 +1559,11 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                       <h3 className="text-xl font-bold text-[#12202B]">
                         {content.topic3.termsTitle}
                       </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
                         {content.topic3.terms.map((term, idx) => (
                           <div
                             key={idx}
-                            className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-2"
+                            className="bg-white rounded-[16px] border border-[#DDE3E8] p-5 space-y-2 h-full"
                           >
                             <div className="flex items-center gap-2">
                               <FileText
@@ -1634,13 +1634,13 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
               {/* Bottom Navigation Cards: Sebelumnya / Berikutnya */}
               <nav
                 aria-label="Navigasi Topik"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 items-stretch"
               >
                 {prevTopic ? (
                   <button
                     type="button"
                     onClick={() => handleSelectTopic(prevTopic.id)}
-                    className="min-h-[44px] bg-white rounded-[16px] border border-[#DDE3E8] hover:border-[#0B6E69] p-5 text-left flex items-center gap-3.5 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 group"
+                    className="h-full min-h-[44px] bg-white rounded-[16px] border border-[#DDE3E8] hover:border-[#0B6E69] p-5 text-left flex items-center gap-3.5 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 group"
                   >
                     <ArrowLeft
                       className="w-5 h-5 text-[#5B6B78] group-hover:text-[#0B6E69] shrink-0"
@@ -1663,7 +1663,7 @@ export const PanduanKuesionerScreen: React.FC<PanduanKuesionerScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectTopic(nextTopic.id)}
-                    className="min-h-[44px] bg-white rounded-[16px] border border-[#DDE3E8] hover:border-[#0B6E69] p-5 text-right flex items-center justify-end gap-3.5 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 group"
+                    className="h-full min-h-[44px] bg-white rounded-[16px] border border-[#DDE3E8] hover:border-[#0B6E69] p-5 text-right flex items-center justify-end gap-3.5 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] focus-visible:ring-offset-2 group"
                   >
                     <div className="min-w-0">
                       <span className="block text-xs font-bold uppercase tracking-wider text-[#5B6B78]">

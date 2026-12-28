@@ -147,8 +147,10 @@ export const Header: React.FC<HeaderProps> = ({
               e.preventDefault();
               handleNavClick('kalkulator-diketahui', 'push');
             }}
-            className={`font-label-md text-sm transition-colors min-h-[44px] inline-flex items-center gap-1.5 px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] ${
-              currentScreen === 'kalkulator-diketahui' || currentScreen === 'kalkulator-tidak-diketahui'
+            className={`font-label-md text-sm transition-colors min-h-[44px] inline-flex items-center gap-1.5 px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E69] whitespace-nowrap shrink-0 ${
+              currentScreen === 'kalkulator-diketahui' ||
+              currentScreen === 'kalkulator-tidak-diketahui' ||
+              currentScreen === 'riwayat-proyek'
                 ? 'text-[#0B6E69] font-bold'
                 : 'text-[#536161] hover:text-[#0B6E69]'
             }`}
@@ -204,14 +206,20 @@ export const Header: React.FC<HeaderProps> = ({
                   Admin
                 </span>
               )}
-              <span className="hidden sm:inline font-label-md text-xs text-[#005450] font-semibold bg-[#E3F2F1] px-3 py-1 rounded-full">
-                {user.name.split(' ')[0]}
-              </span>
+              <button
+                type="button"
+                onClick={() => handleNavClick('riwayat-proyek', 'push')}
+                className="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#E3F2F1] hover:bg-[#d4e3e2] text-xs text-[#005450] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Buka Riwayat Proyek & Log Aktivitas"
+              >
+                <span className="material-symbols-outlined text-[15px]">history</span>
+                <span>Proyek {user.name.split(' ')[0]}</span>
+              </button>
               <button
                 type="button"
                 onClick={() =>
                   handleNavClick(
-                    user.role === 'admin' ? 'admin-dashboard' : 'kalkulator-diketahui',
+                    user.role === 'admin' ? 'admin-dashboard' : 'riwayat-proyek',
                     'push'
                   )
                 }
@@ -348,6 +356,26 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <span>Toolkit survei</span>
+            {!user?.isLoggedIn && (
+              <span className="inline-flex items-center gap-1 text-xs text-[#5B6B78] font-medium">
+                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Perlu login</span>
+              </span>
+            )}
+          </a>
+          <a
+            href="#/riwayat-proyek"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('riwayat-proyek', 'push');
+            }}
+            className={`min-h-[44px] px-3 rounded-lg flex items-center justify-between text-sm ${
+              currentScreen === 'riwayat-proyek'
+                ? 'bg-[#E3F2F1] text-[#0B6E69] font-bold'
+                : 'text-[#12202B] hover:bg-[#F4F6F8]'
+            }`}
+          >
+            <span>Riwayat proyek</span>
             {!user?.isLoggedIn && (
               <span className="inline-flex items-center gap-1 text-xs text-[#5B6B78] font-medium">
                 <Lock className="w-3.5 h-3.5" aria-hidden="true" />
