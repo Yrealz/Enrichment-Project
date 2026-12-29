@@ -1,27 +1,55 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScreenType, TransitionType } from '../types';
 import { ToolkitLayout } from './ToolkitLayout';
 
 import type { ResearchMaterialsData } from '../data/researchMaterials';
+import type { QuestionnaireAnalysisState, SampleCalculatorConfig } from '../types/project';
 
 interface KalkulatorTidakDiketahuiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
-
   instrumentQuality: ResearchMaterialsData['instrumentQuality'];
+
+  analysisState?: QuestionnaireAnalysisState;
+
+  onChangeAnalysisState?: React.Dispatch<
+    React.SetStateAction<QuestionnaireAnalysisState>
+  >;
+
+  sampleConfig?: SampleCalculatorConfig;
+
+  onChangeSampleConfig?: (
+    config: SampleCalculatorConfig
+  ) => void;
 }
 
 export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiScreenProps> = ({
   navigate,
   topic,
   instrumentQuality,
+  analysisState,
+  onChangeAnalysisState,
+  sampleConfig,
+  onChangeSampleConfig,
 }) => {
   const currentTopic = topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
 
-  const [confidence, setConfidence] = useState<'90' | '95' | '99'>('95');
-  const [moe, setMoe] = useState<number>(5);
-  const [proporsi, setProporsi] = useState<number>(50);
-  const [nonrespons, setNonrespons] = useState<number>(10);
+  const [confidence, setConfidence] =
+    useState<'90' | '95' | '99'>(
+      sampleConfig?.confidence ?? '95'
+    );
+
+  const [moe, setMoe] = useState<number>(
+    sampleConfig?.moe ?? 5
+  );
+
+  const [proporsi, setProporsi] = useState<number>(
+    sampleConfig?.proporsi ?? 50
+  );
+
+  const [nonrespons, setNonrespons] = useState<number>(
+    sampleConfig?.nonrespons ?? 10
+  );
 
   const zMap: Record<string, number> = {
     '90': 1.645,
@@ -39,6 +67,29 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
 
   const withBuffer = r < 1 && r >= 0 ? Math.ceil(finalN / (1 - r)) : finalN;
 
+  useEffect(() => {
+    if (!onChangeSampleConfig) return;
+
+    onChangeSampleConfig({
+      populationKnown: false,
+      populasiN: 0,
+      confidence,
+      moe,
+      proporsi,
+      nonrespons,
+      recommendedSampleN: finalN,
+      bufferedSampleN: withBuffer,
+    });
+  }, [
+    confidence,
+    moe,
+    proporsi,
+    nonrespons,
+    finalN,
+    withBuffer,
+    onChangeSampleConfig,
+  ]);
+
   // Sensitivity at 3% and 10%
   const nAt3 = Math.ceil((Math.pow(Z, 2) * p * (1 - p)) / Math.pow(0.03, 2));
   const nAt10 = Math.ceil((Math.pow(Z, 2) * p * (1 - p)) / Math.pow(0.1, 2));
@@ -53,7 +104,9 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
   return (
     <ToolkitLayout 
       initialTab="kalkulator-sampel"
-      instrumentQuality={instrumentQuality}>
+      instrumentQuality={instrumentQuality}
+      analysisState={analysisState}
+      onChangeAnalysisState={onChangeAnalysisState}>
       {(onSelectTab) => (
         <div className="flex flex-col w-full max-w-[1200px] mx-auto pb-12">
           {/* Breadcrumb */}
@@ -174,7 +227,15 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
                       max={25}
                       step={0.5}
                       value={moe}
-                      onChange={(e) => setMoe(parseFloat(e.target.value) || 5)}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+
+                        setMoe(
+                          Number.isFinite(value)
+                            ? Math.min(25, Math.max(1, value))
+                            : 5
+                        );
+                      }}
                       className="w-full h-11 bg-[#f6f9ff] text-[#0f1d28] font-headline-sm text-lg rounded-lg pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-[#005450] border border-[#DDE3E8] shadow-xs"
                     />
                     <span className="absolute right-3 font-label-md text-sm text-[#536161] select-none font-bold">%</span>
@@ -193,7 +254,15 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
                       max={99}
                       step={1}
                       value={proporsi}
-                      onChange={(e) => setProporsi(parseFloat(e.target.value) || 50)}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+
+                        setProporsi(
+                          Number.isFinite(value)
+                            ? Math.min(99, Math.max(1, value))
+                            : 50
+                        );
+                      }}
                       className="w-full h-11 bg-[#f6f9ff] text-[#0f1d28] font-headline-sm text-lg rounded-lg pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-[#005450] border border-[#DDE3E8] shadow-xs"
                     />
                     <span className="absolute right-3 font-label-md text-sm text-[#536161] select-none font-bold">%</span>
@@ -222,7 +291,15 @@ export const KalkulatorTidakDiketahuiScreen: React.FC<KalkulatorTidakDiketahuiSc
                     min={0}
                     max={90}
                     value={nonrespons}
-                    onChange={(e) => setNonrespons(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const value = Number(e.target.value);
+
+                      setNonrespons(
+                        Number.isFinite(value)
+                          ? Math.min(90, Math.max(0, value))
+                          : 0
+                      );
+                    }}
                     className="w-full h-11 px-4 bg-[#f6f9ff] text-[#0f1d28] font-headline-sm text-lg rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005450] border border-[#DDE3E8]"
                   />
                   <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-[#536161]">

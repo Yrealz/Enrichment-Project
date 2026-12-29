@@ -4,7 +4,7 @@ import { InstrumentCalculatorSection } from './InstrumentCalculatorSection';
 
 import type { QuestionnaireAnalysisState } from './InstrumentCalculatorSection';
 
-export type ToolkitTabId = 'kalkulator-sampel' | 'cek-validitas' | 'cek-reliabilitas';
+export type ToolkitTabId = 'kalkulator-sampel' | 'cek-validitas' | 'cek-reliabilitas' | 'riwayat-proyek';
 
 export interface QualityBenefitList {
   title: string;
@@ -46,6 +46,13 @@ interface InstrumentQualityPageProps {
   onEditAsAdmin?: () => void;
   analysisState?: QuestionnaireAnalysisState;
   onChangeAnalysisState?: React.Dispatch<React.SetStateAction<QuestionnaireAnalysisState>>;
+  activeProjectTitle?: string | null;
+
+  onRecordToProject?: (
+    mode: 'cek-validitas' | 'cek-reliabilitas',
+    summaryText: string,
+    metadata?: Record<string, string | number>
+  ) => void;
 }
 
 export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
@@ -55,6 +62,8 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
   onEditAsAdmin,
   analysisState,
   onChangeAnalysisState,
+  activeProjectTitle,
+  onRecordToProject,
 }) => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -285,6 +294,8 @@ export const InstrumentQualityPage: React.FC<InstrumentQualityPageProps> = ({
               state={analysisState}
               onChangeState={onChangeAnalysisState}
               onNavigateTab={onNavigateTab}
+              activeProjectTitle={activeProjectTitle}
+              onRecordToProject={onRecordToProject}
             />
           )}
 

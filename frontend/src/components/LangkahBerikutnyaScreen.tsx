@@ -184,9 +184,11 @@ export const LangkahBerikutnyaScreen: React.FC<
                             </div>
 
                             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#E3F2F1] text-[#0B6E69]">
-                              {variable.isDirect === true
-                                ? 'Dapat diukur langsung'
-                                : 'Tidak dapat diukur langsung'}
+                            {variable.isDirect === true
+                              ? 'Dapat diukur langsung'
+                              : variable.isDirect === false
+                              ? 'Tidak dapat diukur langsung'
+                              : 'Belum ditentukan'}
                             </span>
                           </div>
 

@@ -38,6 +38,15 @@ import {
   type ResearchMaterialsData,
 } from './data/researchMaterials';
 import type { PanduanPageData  } from './types/panduanPage.types';
+import {
+  createInitialAnalysisState,
+} from './components/InstrumentCalculatorSection';
+
+import type {
+  QuestionnaireAnalysisState,
+  SampleCalculatorConfig,
+} from './types/project';
+
 // import type { QuestionnaireProjectInput, QuestionInput, ResponseOptionInput, ResponseScaleInput } from './types/questionnaireProject';
 
 import {
@@ -48,6 +57,12 @@ import {
 import type {
   GuidePageResponse,
 } from './types/panduan.types';
+
+import type {
+  SurveyProject,
+  ProjectStatus,
+  ProjectWorkspaceContext,
+} from './types/project';
 
 const AUTH_STORAGE_KEY = 'surveikit_user';
 
@@ -63,6 +78,7 @@ const TOOLKIT_HASHES = [
   'cek-validitas',
   'cek-reliabilitas',
   'kalkulator-sampel',
+  'riwayat-proyek',
 ];
 
 const TOOLKIT_AUTH_NOTICE =
@@ -369,7 +385,22 @@ function getInitialScreen(): ScreenType {
 
 export default function App() {
   const shouldReduceMotion = useReducedMotion();
+  const [analysisState, setAnalysisState] =
+    useState<QuestionnaireAnalysisState>(
+      createInitialAnalysisState
+    );
 
+  const [sampleConfig, setSampleConfig] =
+    useState<SampleCalculatorConfig>({
+      populationKnown: true,
+      populasiN: 12000,
+      confidence: '95',
+      moe: 5,
+      proporsi: 50,
+      nonrespons: 10,
+      recommendedSampleN: 0,
+      bufferedSampleN: 0,
+    });
   const [user, setUser] = useState<AuthUser | null>(
     () => readStoredUser()
   );
@@ -1228,6 +1259,10 @@ const handleSaveQuestionnaireProject =
                   navigate={navigate}
                   topic={topic}
                   instrumentQuality={materials.instrumentQuality}
+                  analysisState={analysisState}
+                  onChangeAnalysisState={setAnalysisState}
+                  sampleConfig={sampleConfig}
+                  onChangeSampleConfig={setSampleConfig}
                 />
               )}
 
@@ -1238,6 +1273,10 @@ const handleSaveQuestionnaireProject =
                   navigate={navigate}
                   topic={topic}
                   instrumentQuality={materials.instrumentQuality}
+                  analysisState={analysisState}
+                  onChangeAnalysisState={setAnalysisState}
+                  sampleConfig={sampleConfig}
+                  onChangeSampleConfig={setSampleConfig}
                 />
               )}
 

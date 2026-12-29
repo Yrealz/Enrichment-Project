@@ -6,8 +6,6 @@ export type ScreenType =
   | 'register'
   | 'panduan-kuesioner'
   | 'hasil-survei'
-  | 'panduan-metode'
-  | 'panduan-kuesioner'
   | 'hasil-non-survei'
   | 'langkah-berikutnya'
   | 'daftar-proyek'
@@ -15,13 +13,22 @@ export type ScreenType =
   | 'kalkulator-tidak-diketahui'
   | 'admin-dashboard';
 
-export type TransitionType = 'push' | 'push_back' | 'none' | 'replace';
+export type TransitionType =
+  | 'push'
+  | 'push_back'
+  | 'none'
+  | 'replace';
 
 export interface AuthUser {
   isLoggedIn: boolean;
   name: string;
   email: string;
-  role: 'user' | 'admin';
+  role: UserRole;
+}
+
+export interface DimensionDraft {
+  id: string;
+  name: string;
 }
 
 export interface IndicatorDraft {
@@ -31,26 +38,23 @@ export interface IndicatorDraft {
   dimensionId: string | null;
 }
 
-export interface DimensionDraft {
-  id: string;
-  name: string;
-}
-
 export interface Variable {
   id: string;
   name: string;
   isDirect: boolean | null;
 
+  // Variabel langsung
   directQuestions: string[];
-  definition: string;
 
+  // Variabel tidak langsung
+  definition: string;
   answerType: 'binary' | 'likert' | null;
   binaryOptions: [string, string];
   likertEndLabels: [string, string];
   indirectQuestions: [string, string, string];
 
+  // Struktur indikator dan dimensi proyek utama
   dimensions: DimensionDraft[];
-
   indicators: IndicatorDraft[];
 }
 
@@ -63,17 +67,21 @@ export interface GoalItem {
 export interface NavigationContextType {
   currentScreen: ScreenType;
   transitionType: TransitionType;
-  navigate: (to: ScreenType, transition?: TransitionType) => void;
+
+  navigate: (
+    to: ScreenType,
+    transition?: TransitionType
+  ) => void;
+
   topic: string;
   setTopic: (topic: string) => void;
+
   objectives?: string[];
   setObjectives?: (objectives: string[]) => void;
+
   goals?: GoalItem[];
   setGoals?: (goals: GoalItem[]) => void;
-  user: {
-    isLoggedIn: boolean;
-    name: string;
-    email: string;
-  } | null;
-  setUser: (user: { isLoggedIn: boolean; name: string; email: string } | null) => void;
+
+  user: AuthUser | null;
+  setUser: (user: AuthUser | null) => void;
 }

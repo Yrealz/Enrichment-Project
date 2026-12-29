@@ -1,28 +1,53 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScreenType, TransitionType } from '../types';
 import { ToolkitLayout } from './ToolkitLayout';
 
 import type { ResearchMaterialsData } from '../data/researchMaterials';
+
+import type { QuestionnaireAnalysisState, SampleCalculatorConfig } from '../types/project';
 
 interface KalkulatorDiketahuiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
 
   instrumentQuality: ResearchMaterialsData['instrumentQuality'];
+  analysisState?: QuestionnaireAnalysisState;
+
+  onChangeAnalysisState?: React.Dispatch<
+    React.SetStateAction<QuestionnaireAnalysisState>
+  >;
+
+  sampleConfig?: SampleCalculatorConfig;
+
+  onChangeSampleConfig?: (
+    config: SampleCalculatorConfig
+  ) => void;
 }
 
 export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps> = ({
   navigate,
   topic,
   instrumentQuality,
+  analysisState,
+  onChangeAnalysisState,
+  sampleConfig,
+  onChangeSampleConfig,
 }) => {
   const currentTopic = topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
 
-  const [populasiN, setPopulasiN] = useState<number>(12000);
-  const [confidence, setConfidence] = useState<'90' | '95' | '99'>('95');
-  const [moe, setMoe] = useState<number>(5);
-  const [proporsi, setProporsi] = useState<number>(50);
-  const [nonrespons, setNonrespons] = useState<number>(10);
+  const [populasiN, setPopulasiN] = useState(
+    sampleConfig?.populasiN ?? 12000
+  );
+
+  const [confidence, setConfidence] = useState<'90' | '95' | '99'>(
+    sampleConfig?.confidence ?? '95'
+  );
+
+  const [moe, setMoe] = useState(sampleConfig?.moe ?? 5);
+  const [proporsi, setProporsi] = useState(sampleConfig?.proporsi ?? 50);
+  const [nonrespons, setNonrespons] = useState(
+    sampleConfig?.nonrespons ?? 10
+  );
   const [copied, setCopied] = useState<boolean>(false);
 
   const zMap: Record<string, number> = {
@@ -47,6 +72,30 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
   // With buffer
   const withBuffer = r < 1 && r >= 0 ? Math.ceil(finalN / (1 - r)) : finalN;
 
+  useEffect(() => {
+    if (!onChangeSampleConfig) return;
+
+    onChangeSampleConfig({
+      populationKnown: true,
+      populasiN,
+      confidence,
+      moe,
+      proporsi,
+      nonrespons,
+      recommendedSampleN: finalN,
+      bufferedSampleN: withBuffer,
+    });
+  }, [
+    populasiN,
+    confidence,
+    moe,
+    proporsi,
+    nonrespons,
+    finalN,
+    withBuffer,
+    onChangeSampleConfig,
+  ]);
+
   // Slovin comparison: N / (1 + N * e^2)
   const slovinVal = populasiN > 0 ? Math.ceil(populasiN / (1 + populasiN * Math.pow(e, 2))) : 0;
 
@@ -68,7 +117,9 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
   return (
     <ToolkitLayout 
       initialTab="kalkulator-sampel"
-      instrumentQuality={instrumentQuality}>
+      instrumentQuality={instrumentQuality}
+      analysisState={analysisState}
+      onChangeAnalysisState={onChangeAnalysisState}>
       {(onSelectTab) => (
         <div className="flex flex-col w-full max-w-[1200px] mx-auto px-0 pb-12">
           {/* Breadcrumb */}
@@ -174,7 +225,15 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                     type="number"
                     min={1}
                     value={populasiN}
-                    onChange={(e) => setPopulasiN(Math.max(1, parseInt(e.target.value) || 0))}
+                    onChange={(e) => {
+                      const value = Number(e.target.value);
+
+                      setPopulasiN(
+                        Number.isFinite(value)
+                          ? Math.max(1, Math.floor(value))
+                          : 1
+                      );
+                    }}
                     className="w-full h-11 px-4 bg-[#f6f9ff] text-[#0f1d28] font-headline-sm text-lg rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005450] border border-[#DDE3E8]"
                   />
                   <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-[#536161]">
@@ -230,7 +289,15 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                       max={20}
                       step={0.5}
                       value={moe}
-                      onChange={(e) => setMoe(parseFloat(e.target.value) || 5)}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+
+                        setMoe(
+                          Number.isFinite(value)
+                            ? Math.min(25, Math.max(1, value))
+                            : 5
+                        );
+                      }}
                       className="w-full h-11 px-4 bg-[#f6f9ff] text-[#0f1d28] font-headline-sm text-lg rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005450] border border-[#DDE3E8]"
                     />
                     <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-[#536161]">
@@ -251,7 +318,15 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                       min={1}
                       max={99}
                       value={proporsi}
-                      onChange={(e) => setProporsi(parseFloat(e.target.value) || 50)}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+
+                        setProporsi(
+                          Number.isFinite(value)
+                            ? Math.min(99, Math.max(1, value))
+                            : 50
+                        );
+                      }}
                       className="w-full h-11 px-4 bg-[#f6f9ff] text-[#0f1d28] font-headline-sm text-lg rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005450] border border-[#DDE3E8]"
                     />
                     <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-[#536161]">
@@ -283,7 +358,15 @@ export const KalkulatorDiketahuiScreen: React.FC<KalkulatorDiketahuiScreenProps>
                     min={0}
                     max={90}
                     value={nonrespons}
-                    onChange={(e) => setNonrespons(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const value = Number(e.target.value);
+
+                      setNonrespons(
+                        Number.isFinite(value)
+                          ? Math.min(90, Math.max(0, value))
+                          : 0
+                      );
+                    }}
                     className="w-full h-11 px-4 bg-[#f6f9ff] text-[#0f1d28] font-headline-sm text-lg rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005450] border border-[#DDE3E8]"
                   />
                   <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-[#536161]">

@@ -15,17 +15,9 @@ import {
   ValidityCriterion,
 } from '../utils/psychometrics';
 import type { ToolkitTabId } from './InstrumentQualityPage';
+import type { QuestionnaireAnalysisState } from '../types/project';
 
-export interface QuestionnaireAnalysisState {
-  dataset: QuestionnaireDataset;
-  scaleMode: ScaleMode;
-  alpha: SignificanceAlpha;
-  validityCriterion: ValidityCriterion;
-  likertCorrelationType: LikertCorrelationType;
-  dichotomousReliabilityMethod: DichotomousReliabilityMethod;
-  likertReliabilityCutoff: 0.6 | 0.7;
-  sourceNote?: string;
-}
+export type { QuestionnaireAnalysisState } from '../types/project';
 
 export function createInitialAnalysisState(): QuestionnaireAnalysisState {
   return {
@@ -49,6 +41,14 @@ interface InstrumentCalculatorSectionProps {
       | ((prev: QuestionnaireAnalysisState) => QuestionnaireAnalysisState)
   ) => void;
   onNavigateTab: (tab: ToolkitTabId) => void;
+
+  activeProjectTitle?: string | null;
+
+  onRecordToProject?: (
+    mode: 'cek-validitas' | 'cek-reliabilitas',
+    summaryText: string,
+    metadata?: Record<string, string | number>
+  ) => void;
 }
 
 type InputTabMode = 'grid' | 'paste' | 'upload';
@@ -63,8 +63,11 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
   state,
   onChangeState,
   onNavigateTab,
+  activeProjectTitle,
+  onRecordToProject,
 }) => {
   const [inputTab, setInputTab] = useState<InputTabMode>('grid');
+  const [recordedToast, setRecordedToast] = useState(false);
   const [pasteBuffer, setPasteBuffer] = useState('');
   const [importFeedback, setImportFeedback] = useState<{
     type: 'success' | 'error';
@@ -84,6 +87,25 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
       }),
     [state]
   );
+
+  const handleRecordAnalysis = () => {
+    if (!onRecordToProject || !analysis.canCompute) return;
+
+    const summaryText =
+      pageMode === 'cek-validitas'
+        ? `Uji validitas: ${analysis.validItemCount} butir valid, ${analysis.invalidItemCount} butir tidak valid, dan ${analysis.errorItemCount} butir mengalami kesalahan.`
+        : `Uji reliabilitas: ${analysis.reliability.methodLabel}, nilai ${analysis.reliability.score !== null ? analysis.reliability.score.toFixed(3) : 'belum tersedia'}, status ${analysis.reliability.tierLabel}.`;
+
+    onRecordToProject(pageMode, summaryText, {
+      scaleMode: state.scaleMode,
+      respondentCount: analysis.validRespondentsUsed,
+      itemCount: analysis.itemCount,
+      sourceNote: state.sourceNote ?? '',
+    });
+
+    setRecordedToast(true);
+    window.setTimeout(() => setRecordedToast(false), 2400);
+  };
 
   // Lookup map for highlighting invalid/missing cells directly in the grid
   const cellWarningMap = useMemo(() => {
@@ -1031,6 +1053,17 @@ export const InstrumentCalculatorSection: React.FC<InstrumentCalculatorSectionPr
                     </span>
                   </div>
                 </button>
+                {onRecordToProject && (
+                  <button
+                    type="button"
+                    onClick={handleRecordAnalysis}
+                    className="min-h-10 px-4 rounded-lg bg-[#0B6E69] text-white font-semibold text-sm hover:bg-[#095955]"
+                  >
+                    {recordedToast
+                      ? 'Hasil berhasil dicatat'
+                      : 'Catat hasil ke riwayat proyek'}
+                  </button>
+                )}
               </div>
 
               {/* VALIDITY TABLE */}

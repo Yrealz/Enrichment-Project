@@ -31,6 +31,126 @@ export const createEmptyVariable = (
   indicators: [],
 });
 
+
+const normalizeVariable = (
+  variable: Partial<Variable>,
+  idSuffix?: string
+): Variable => {
+  const defaults = createEmptyVariable(idSuffix);
+
+  const dimensions = Array.isArray(variable.dimensions)
+    ? variable.dimensions.filter(
+        (item) => item && typeof item.id === 'string'
+      )
+    : [];
+
+  const dimensionIds = new Set(
+    dimensions.map((dimension) => dimension.id)
+  );
+
+  const indicators = Array.isArray(variable.indicators)
+    ? variable.indicators
+        .filter(
+          (item) => item && typeof item.id === 'string'
+        )
+        .map((indicator) => ({
+          id: indicator.id,
+          name:
+            typeof indicator.name === 'string'
+              ? indicator.name
+              : '',
+          dimensionId:
+            typeof indicator.dimensionId === 'string' &&
+            dimensionIds.has(indicator.dimensionId)
+              ? indicator.dimensionId
+              : null,
+          questions: Array.isArray(indicator.questions)
+            ? indicator.questions.filter(
+                (question): question is string =>
+                  typeof question === 'string'
+              )
+            : [''],
+        }))
+    : [];
+
+  const binaryOptions: [string, string] =
+    Array.isArray(variable.binaryOptions) &&
+    typeof variable.binaryOptions[0] === 'string' &&
+    typeof variable.binaryOptions[1] === 'string'
+      ? [
+          variable.binaryOptions[0],
+          variable.binaryOptions[1],
+        ]
+      : defaults.binaryOptions;
+
+  const likertEndLabels: [string, string] =
+    Array.isArray(variable.likertEndLabels) &&
+    typeof variable.likertEndLabels[0] === 'string' &&
+    typeof variable.likertEndLabels[1] === 'string'
+      ? [
+          variable.likertEndLabels[0],
+          variable.likertEndLabels[1],
+        ]
+      : defaults.likertEndLabels;
+
+  const indirectQuestions: [string, string, string] =
+    Array.isArray(variable.indirectQuestions) &&
+    variable.indirectQuestions.length === 3 &&
+    variable.indirectQuestions.every(
+      (question) => typeof question === 'string'
+    )
+      ? [
+          variable.indirectQuestions[0],
+          variable.indirectQuestions[1],
+          variable.indirectQuestions[2],
+        ]
+      : defaults.indirectQuestions;
+
+  return {
+    ...defaults,
+    ...variable,
+
+    id:
+      typeof variable.id === 'string'
+        ? variable.id
+        : defaults.id,
+
+    name:
+      typeof variable.name === 'string'
+        ? variable.name
+        : '',
+
+    isDirect:
+      typeof variable.isDirect === 'boolean'
+        ? variable.isDirect
+        : null,
+
+    definition:
+      typeof variable.definition === 'string'
+        ? variable.definition
+        : '',
+
+    answerType:
+      variable.answerType === 'binary' ||
+      variable.answerType === 'likert'
+        ? variable.answerType
+        : null,
+
+    directQuestions: Array.isArray(variable.directQuestions)
+      ? variable.directQuestions.filter(
+          (question): question is string =>
+            typeof question === 'string'
+        )
+      : defaults.directQuestions,
+
+    binaryOptions,
+    likertEndLabels,
+    indirectQuestions,
+    dimensions,
+    indicators,
+  };
+};
+
 interface HasilSurveiScreenProps {
   navigate: (to: ScreenType, transition?: TransitionType) => void;
   topic: string;
@@ -53,6 +173,7 @@ export const HasilSurveiScreen: React.FC<HasilSurveiScreenProps> = ({
   isSavingProject,
   projectSaveError,
 }) => {
+  const [formError, setFormError] = React.useState<string | null>(null);
   const currentTopic =
     topic || 'Pengaruh penggunaan media sosial terhadap prestasi belajar mahasiswa di Jakarta';
   const shouldReduceMotion = useReducedMotion();
@@ -532,30 +653,35 @@ const handleRemoveIndicator = (
     goals: GoalItem[]
   ): string | null => {
     for (const goal of goals) {
-      for (const variable of goal.variables) {
+      const variables = Array.isArray(goal.variables)
+        ? goal.variables
+        : [];
+
+      for (const rawVariable of variables) {
+        const variable = normalizeVariable(rawVariable);
+
         if (variable.isDirect !== false) continue;
 
-        const dimensions = variable.dimensions ?? [];
-        const indicators = variable.indicators ?? [];
-
-        // Dimensi opsional, tetapi jika dibuat harus memiliki nama.
-        for (const dimension of dimensions) {
+        for (const dimension of variable.dimensions) {
           if (!dimension.name.trim()) {
             return `Nama dimensi pada variabel "${variable.name}" wajib diisi.`;
           }
         }
 
-        // Variabel tidak langsung harus memiliki minimal satu indikator.
-        if (indicators.length === 0) {
+        if (variable.indicators.length === 0) {
           return `Variabel "${variable.name}" wajib memiliki minimal satu indikator.`;
         }
 
-        for (const indicator of indicators) {
+        for (const indicator of variable.indicators) {
           if (!indicator.name.trim()) {
             return `Nama indikator pada variabel "${variable.name}" wajib diisi.`;
           }
 
-          const hasValidQuestion = indicator.questions.some(
+          const questions = Array.isArray(indicator.questions)
+            ? indicator.questions
+            : [];
+
+          const hasValidQuestion = questions.some(
             (question) =>
               typeof question === 'string' &&
               question.trim().length > 0
@@ -567,7 +693,7 @@ const handleRemoveIndicator = (
 
           if (
             indicator.dimensionId !== null &&
-            !dimensions.some(
+            !variable.dimensions.some(
               (dimension) =>
                 dimension.id === indicator.dimensionId
             )
@@ -637,13 +763,22 @@ const handleRemoveIndicator = (
       return;
     }
 
+    // Validasi indikator dan pertanyaan variabel tidak langsung.
+    const validationError = validateIndirectVariables(goals);
+
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
+    setFormError(null);
+
     try {
-      // Simpan proyek ke database melalui API.
+      // Simpan ke database melalui service proyek utama.
       await onSaveProject();
 
-      // Pindah halaman hanya jika penyimpanan berhasil.
+      // Hanya berpindah halaman setelah penyimpanan berhasil.
       navigate('langkah-berikutnya', 'push');
-
     } catch (error) {
       console.error(
         'Gagal menyimpan proyek kuesioner:',
@@ -795,39 +930,32 @@ const handleRemoveIndicator = (
 
                     <div className="space-y-5">
                       {variables.map((varItem, varIdx) => {
-                        const isDirect = varItem.isDirect;
+                        const safeVariable = normalizeVariable(
+                          varItem,
+                          `${idx}-${varIdx}`
+                        );
+                        const isDirect = safeVariable.isDirect;
                         const lockHintId = `lock-hint-${goal.id}-${varItem.id}`;
-                        const isIndirectLocked = varItem.answerType === null;
-                        const binaryOpts = varItem.binaryOptions ?? [
-                          DEFAULT_BINARY_OPTIONS[0],
-                          DEFAULT_BINARY_OPTIONS[1],
-                        ];
-                        const likertEnds = varItem.likertEndLabels ?? [
-                          LIKERT_5_POINT_LABELS[0].label,
-                          LIKERT_5_POINT_LABELS[4].label,
-                        ];
+                        const isIndirectLocked = safeVariable.answerType === null;
+                        const binaryOpts = safeVariable.binaryOptions;
+                        const likertEnds = safeVariable.likertEndLabels;
                         const binaryDisplay0 = binaryOpts[0].trim() || DEFAULT_BINARY_OPTIONS[0];
                         const binaryDisplay1 = binaryOpts[1].trim() || DEFAULT_BINARY_OPTIONS[1];
-                        const likertDisplay0 =
-                          likertEnds[0].trim() || LIKERT_5_POINT_LABELS[0].label;
-                        const likertDisplay1 =
-                          likertEnds[1].trim() || LIKERT_5_POINT_LABELS[4].label;
-                        const dimensions = Array.isArray(varItem.dimensions)
-                          ? varItem.dimensions
-                          : [];
 
-                        const indicators = Array.isArray(varItem.indicators)
-                          ? varItem.indicators
-                          : [];
+                        const likertDisplay0 = likertEnds[0].trim() || LIKERT_5_POINT_LABELS[0].label;
+                        const likertDisplay1 =likertEnds[1].trim() || LIKERT_5_POINT_LABELS[4].label;
 
-                        const directQuestions = Array.isArray(varItem.directQuestions)
-                          ? varItem.directQuestions
-                          : [];
+                        const dimensions = safeVariable.dimensions;
+                        const indicators = safeVariable.indicators;
+                        const directQuestions = safeVariable.directQuestions;
 
-                        const safeIndicatorQuestions = (indicator: typeof indicators[number]) =>
-                          Array.isArray(indicator.questions)
+                        const safeIndicatorQuestions = (
+                          indicator: typeof indicators[number]
+                        ): string[] => {
+                          return Array.isArray(indicator.questions)
                             ? indicator.questions
                             : [];
+                        };
                         return (
                           <div
                             key={varItem.id}
@@ -1624,13 +1752,15 @@ const handleRemoveIndicator = (
               <div className="text-xs sm:text-sm text-[#5B6B78]">
                 {allAnswered ? (
                   <span className="inline-flex items-center gap-1.5 text-[#0B6E69] font-semibold">
-                    <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                    <span>Semua variabel sudah terjawab</span>
+                    <span className="material-symbols-outlined text-[18px]">
+                      check_circle
+                    </span>
+                    Semua variabel sudah terjawab
                   </span>
                 ) : (
                   <span>
-                    Jawab Ya atau Tidak untuk semua variabel untuk melanjutkan. ({answeredCount} dari{' '}
-                    {totalCount} variabel terjawab)
+                    Jawab Ya atau Tidak untuk semua variabel untuk melanjutkan.
+                    ({answeredCount} dari {totalCount} variabel terjawab)
                   </span>
                 )}
               </div>
@@ -1645,14 +1775,6 @@ const handleRemoveIndicator = (
                     : 'bg-[#DDE3E8] text-[#5B6B78] cursor-not-allowed'
                 }`}
               >
-                {projectSaveError && (
-                  <div
-                    role="alert"
-                    className="text-sm text-red-600 mt-2"
-                  >
-                    {projectSaveError}
-                  </div>
-                )}
                 {isSavingProject ? (
                   <>
                     <span className="material-symbols-outlined animate-spin">
@@ -1668,9 +1790,17 @@ const handleRemoveIndicator = (
                     </span>
                   </>
                 )}
-              
               </button>
             </div>
+
+            {(formError || projectSaveError) && (
+              <p
+                role="alert"
+                className="text-sm text-red-600 mt-2"
+              >
+                {formError || projectSaveError}
+              </p>
+            )}
           </div>
 
           {/* Section 4: Solid Teal Call to Action Module */}

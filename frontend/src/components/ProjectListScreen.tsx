@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, FolderOpen, RefreshCw } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { ArrowLeft, FolderOpen, RefreshCw, Search, Trash2 } from 'lucide-react';
 
 import type {
   ScreenType,
@@ -11,7 +11,7 @@ import type {
 } from '../types/questionnaireProject';
 
 import {
-  getQuestionnaireProjects,
+  getQuestionnaireProjects, deleteQuestionnaireProject, 
 } from '../services/questionnaireProjectService';
 
 interface ProjectListScreenProps {
@@ -30,6 +30,18 @@ export const ProjectListScreen: React.FC<
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'draft' | 'completed' | 'archived'
+  >('all');
+
+  const [deletingProjectId, setDeletingProjectId] =
+    useState<number | null>(null);
+
+  const [actionError, setActionError] =
+    useState<string | null>(null);
 
   const loadProjects = async () => {
     try {
@@ -56,6 +68,105 @@ export const ProjectListScreen: React.FC<
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const filteredProjects = useMemo(() => {
+    const keyword = searchQuery.trim().toLowerCase();
+
+    return projects.filter((project) => {
+      const matchesStatus =
+        statusFilter === 'all' ||
+        project.status === statusFilter;
+
+      const searchableContent = [
+        project.project_title,
+        project.project_description,
+
+        ...project.objectives.flatMap((objective) => [
+          objective.objective_description,
+
+          ...objective.variables.flatMap((variable) => [
+            variable.variable_name,
+            variable.variable_code,
+            variable.variable_definition,
+
+            // Pertanyaan langsung pada variabel
+            ...variable.questions.map(
+              (question) => question.question_text
+            ),
+
+            // Nama dimensi
+            ...variable.dimensions.flatMap((dimension) => [
+              dimension.dimension_name,
+            ]),
+
+            // Indikator dan pertanyaan indikator
+            ...variable.indicators.flatMap((indicator) => [
+              indicator.indicator_name,
+
+              ...indicator.questions.map(
+                (question) => question.question_text
+              ),
+            ]),
+          ]),
+        ]),
+      ]
+        .filter(
+          (value): value is string =>
+            typeof value === 'string' && value.trim().length > 0
+        )
+        .join(' ')
+        .toLowerCase();
+
+      const matchesSearch =
+        keyword.length === 0 ||
+        searchableContent.includes(keyword);
+
+      return matchesStatus && matchesSearch;
+    });
+  }, [projects, searchQuery, statusFilter]);
+
+  const handleDeleteProject = async (
+    project: QuestionnaireProjectResponse
+  ) => {
+    const confirmed = window.confirm(
+      `Apakah Anda yakin ingin menghapus proyek "${project.project_title}"? Data proyek yang dihapus tidak dapat dipulihkan.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingProjectId(project.project_id);
+      setActionError(null);
+
+      await deleteQuestionnaireProject(
+        project.project_id
+      );
+
+      setProjects((previousProjects) =>
+        previousProjects.filter(
+          (item) =>
+            item.project_id !== project.project_id
+        )
+      );
+    } catch (err) {
+      console.error('Gagal menghapus proyek:', err);
+
+      const apiError = err as {
+        response?: {
+          data?: {
+            detail?: string;
+          };
+        };
+      };
+
+      setActionError(
+        apiError.response?.data?.detail ||
+        'Proyek gagal dihapus. Silakan coba kembali.'
+      );
+    } finally {
+      setDeletingProjectId(null);
     }
   };
 
@@ -155,11 +266,104 @@ export const ProjectListScreen: React.FC<
 
           {!loading && !error && projects.length > 0 && (
             <div className="space-y-5">
-              <div className="text-sm text-[#5B6B78]">
-                Menampilkan {projects.length} proyek.
+
+              {/* Pencarian dan filter riwayat proyek */}
+              <div className="bg-white border border-[#DDE3E8] rounded-2xl p-4 sm:p-5 space-y-4">
+
+                <div>
+                  <label
+                    htmlFor="project-search"
+                    className="text-sm font-bold block mb-2"
+                  >
+                    Cari proyek penelitian
+                  </label>
+
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#5B6B78] absolute left-3 top-1/2 -translate-y-1/2" />
+
+                    <input
+                      id="project-search"
+                      type="search"
+                      value={searchQuery}
+                      onChange={(event) =>
+                        setSearchQuery(event.target.value)
+                      }
+                      placeholder="Cari judul, variabel, indikator, atau pertanyaan..."
+                      className="w-full min-h-[46px] pl-10 pr-4 rounded-xl border border-[#DDE3E8] text-sm outline-none focus:border-[#0B6E69] focus:ring-2 focus:ring-[#0B6E69]/10"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="project-status-filter"
+                    className="text-sm font-bold block mb-2"
+                  >
+                    Status proyek
+                  </label>
+
+                  <select
+                    id="project-status-filter"
+                    value={statusFilter}
+                    onChange={(event) =>
+                      setStatusFilter(
+                        event.target.value as typeof statusFilter
+                      )
+                    }
+                    className="w-full sm:w-64 min-h-[44px] px-3 rounded-xl border border-[#DDE3E8] bg-white text-sm outline-none focus:border-[#0B6E69]"
+                  >
+                    <option value="all">Semua status</option>
+                    <option value="draft">Draft</option>
+                    <option value="completed">Selesai</option>
+                    <option value="archived">Diarsipkan</option>
+                  </select>
+                </div>
+
+                <div className="text-sm text-[#5B6B78]">
+                  Menampilkan{' '}
+                  <strong>{filteredProjects.length}</strong>
+                  {' '}dari{' '}
+                  <strong>{projects.length}</strong>
+                  {' '}proyek.
+                </div>
               </div>
 
-              {projects.map((project) => (
+              {actionError && (
+                <div
+                  role="alert"
+                  className="bg-white border border-red-200 rounded-xl p-4 text-sm text-red-700"
+                >
+                  {actionError}
+                </div>
+              )}
+
+              {filteredProjects.length === 0 ? (
+                <div className="bg-white border border-[#DDE3E8] rounded-2xl p-10 text-center space-y-3">
+                  <Search className="w-10 h-10 text-[#5B6B78] mx-auto" />
+
+                  <h2 className="text-lg font-bold">
+                    Proyek tidak ditemukan
+                  </h2>
+
+                  <p className="text-sm text-[#5B6B78]">
+                    Tidak ada proyek yang sesuai dengan pencarian
+                    atau filter status.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setStatusFilter('all');
+                    }}
+                    className="text-sm font-bold text-[#0B6E69] hover:underline"
+                  >
+                    Reset pencarian
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-5">
+              {filteredProjects.map((project) => (
                 <article
                   key={project.project_id}
                   className="bg-white border border-[#DDE3E8] rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm"
@@ -179,14 +383,32 @@ export const ProjectListScreen: React.FC<
                           'Tidak ada deskripsi proyek.'}
                       </p>
                     </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#E3F2F1] text-[#0B6E69] text-xs font-bold">
+                        {project.status === 'draft'
+                          ? 'Draft'
+                          : project.status === 'completed'
+                          ? 'Selesai'
+                          : 'Diarsipkan'}
+                      </span>
 
-                    <span className="shrink-0 px-3 py-1 rounded-full bg-[#E3F2F1] text-[#0B6E69] text-xs font-bold">
-                      {project.status === 'draft'
-                        ? 'Draft'
-                        : project.status === 'completed'
-                        ? 'Selesai'
-                        : 'Diarsipkan'}
-                    </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteProject(project)}
+                        disabled={
+                          deletingProjectId === project.project_id
+                        }
+                        aria-label={`Hapus proyek ${project.project_title}`}
+                        title="Hapus proyek"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        {deletingProjectId === project.project_id ? (
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#5B6B78]">
@@ -260,24 +482,29 @@ export const ProjectListScreen: React.FC<
                                   Dimensi: {dimension.dimension_name}
                                 </p>
 
-                                {dimension.indicators.map((indicator) => (
-                                  <div
-                                    key={indicator.indicator_id}
-                                    className="pl-3 space-y-1"
-                                  >
-                                    <p className="text-sm">
-                                      Indikator: {indicator.indicator_name}
-                                    </p>
+                                {variable.indicators
+                                  .filter(
+                                    (indicator) =>
+                                      indicator.dimension_id === dimension.dimension_id
+                                  )
+                                  .map((indicator) => (
+                                    <div
+                                      key={indicator.indicator_id}
+                                      className="pl-3 space-y-1"
+                                    >
+                                      <p className="text-sm">
+                                        Indikator: {indicator.indicator_name}
+                                      </p>
 
-                                    <ul className="list-disc pl-5 text-xs text-[#5B6B78] space-y-1">
-                                      {indicator.questions.map((question) => (
-                                        <li key={question.question_id}>
-                                          {question.question_text}
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                ))}
+                                      <ul className="list-disc pl-5 text-xs text-[#5B6B78] space-y-1">
+                                        {indicator.questions.map((question) => (
+                                          <li key={question.question_id}>
+                                            {question.question_text}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  ))}
                               </div>
                             ))}
 
@@ -326,9 +553,11 @@ export const ProjectListScreen: React.FC<
                   </div>
                 </article>
               ))}
+                </div>
+              )}
             </div>
           )}
-        </div>
+            </div>
       </main>
     </div>
   );

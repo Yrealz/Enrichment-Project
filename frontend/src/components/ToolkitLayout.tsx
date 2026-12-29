@@ -5,17 +5,30 @@ import {
   ToolkitTabId,
 } from './InstrumentQualityPage';
 
-import {
-  createInitialAnalysisState,
-  QuestionnaireAnalysisState,
-} from './InstrumentCalculatorSection';
-
+import { createInitialAnalysisState } from './InstrumentCalculatorSection';
 import { ResearchMaterialsData } from '../data/researchMaterials';
+
+import type { ProjectWorkspaceContext } from '../types/project';
+import type { QuestionnaireAnalysisState } from '../types/project';
 
 export interface ToolkitLayoutProps {
   children: (onSelectTab: (tab: ToolkitTabId) => void) => React.ReactNode;
   initialTab?: ToolkitTabId;
   instrumentQuality: ResearchMaterialsData['instrumentQuality'];
+  projectContext?: ProjectWorkspaceContext;
+  analysisState?: QuestionnaireAnalysisState;
+
+  onChangeAnalysisState?: React.Dispatch<
+    React.SetStateAction<QuestionnaireAnalysisState>
+  >;
+
+  activeProjectTitle?: string | null;
+
+  onRecordToProject?: (
+    mode: 'cek-validitas' | 'cek-reliabilitas',
+    summaryText: string,
+    metadata?: Record<string, string | number>
+  ) => void;
 }
 
 interface SidebarItemDef {
@@ -60,6 +73,10 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
   children,
   initialTab = 'kalkulator-sampel',
   instrumentQuality,
+  analysisState,
+  onChangeAnalysisState,
+  activeProjectTitle,
+  onRecordToProject,
 }) => {
   const getTabFromHash = useCallback((): ToolkitTabId | null => {
     if (typeof window === 'undefined') return null;
@@ -79,10 +96,16 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
     }
     return initialTab;
   });
-  const [analysisState, setAnalysisState] =
+  const [internalAnalysisState, setInternalAnalysisState] =
     useState<QuestionnaireAnalysisState>(
       createInitialAnalysisState
-  );
+    );
+
+  const currentAnalysisState =
+    analysisState ?? internalAnalysisState;
+
+  const updateAnalysisState =
+    onChangeAnalysisState ?? setInternalAnalysisState;
   const shouldReduceMotion = useReducedMotion();
 
   // Sync state from hash on mount and hash change
@@ -222,8 +245,10 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
                 <InstrumentQualityPage
                   data={instrumentQuality['cek-validitas']}
                   onNavigateTab={handleSelectTab}
-                  analysisState={analysisState}
-                  onChangeAnalysisState={setAnalysisState}
+                  analysisState={currentAnalysisState}
+                  onChangeAnalysisState={updateAnalysisState}
+                  activeProjectTitle={activeProjectTitle}
+                  onRecordToProject={onRecordToProject}
                 />
               </motion.div>
             )}
@@ -253,8 +278,10 @@ export const ToolkitLayout: React.FC<ToolkitLayoutProps> = ({
                 <InstrumentQualityPage
                   data={instrumentQuality['cek-reliabilitas']}
                   onNavigateTab={handleSelectTab}
-                  analysisState={analysisState}
-                  onChangeAnalysisState={setAnalysisState}
+                  analysisState={currentAnalysisState}
+                  onChangeAnalysisState={updateAnalysisState}
+                  activeProjectTitle={activeProjectTitle}
+                  onRecordToProject={onRecordToProject}
                 />
               </motion.div>
             )}
